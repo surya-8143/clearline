@@ -1,0 +1,272 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Clearline public payments",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:18080"
+    }
+  ],
+  "security": [
+    {
+      "Client": [],
+      "Timestamp": [],
+      "Signature": []
+    }
+  ],
+  "paths": {
+    "/v1/payments": {
+      "post": {
+        "operationId": "createPayment",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^wait=[0-5]$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved or parked payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Payment processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or missing key"
+          },
+          "401": {
+            "description": "Invalid request signature or timestamp"
+          },
+          "409": {
+            "description": "Client reference already used with another key"
+          },
+          "413": {
+            "description": "Body exceeds 65,536 bytes"
+          },
+          "422": {
+            "description": "Idempotency key reused with different bytes or unknown bank"
+          }
+        }
+      }
+    },
+    "/v1/payments/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "readPayment",
+        "responses": {
+          "200": {
+            "description": "Payment status and history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid request signature or timestamp"
+          },
+          "404": {
+            "description": "Payment does not exist"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "Client": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Client-Id",
+        "description": "The local public client is demo-psp."
+      },
+      "Timestamp": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Timestamp",
+        "description": "ISO-8601 instant within five minutes of server time."
+      },
+      "Signature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Signature",
+        "description": "Base64 HMAC-SHA256 over method, request target, timestamp and lowercase hex SHA-256 of the exact body, separated by newlines."
+      }
+    },
+    "schemas": {
+      "Party": {
+        "type": "object",
+        "properties": {
+          "bank": {
+            "type": "string",
+            "enum": [
+              "ALPHA",
+              "BETA"
+            ]
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "bank",
+          "accountId"
+        ]
+      },
+      "PaymentRequest": {
+        "type": "object",
+        "properties": {
+          "clientReference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "payer": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "payee": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "currency": {
+            "const": "USD"
+          },
+          "remark": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "clientReference",
+          "payer",
+          "payee",
+          "amountMinor",
+          "currency"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PROCESSING",
+              "COMPLETED",
+              "FAILED",
+              "REVERSED",
+              "UNDER_REVIEW"
+            ]
+          },
+          "amountMinor": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "currency": {
+            "const": "USD"
+          },
+          "failureCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "seq": {
+                  "type": "integer"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "at": {
+                  "description": "Transition timestamp"
+                }
+              },
+              "required": [
+                "seq",
+                "to",
+                "at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "paymentId",
+          "status",
+          "amountMinor",
+          "currency",
+          "failureCode",
+          "timeline"
+        ]
+      }
+    }
+  }
+}
