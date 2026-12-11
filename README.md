@@ -1,55 +1,51 @@
 # Clearline
 
-A Java 25 payments simulator that moves fictional USD balances between two independent bank databases. The Windows demo submits signed HTTP requests, checks both bank ledgers, and waits for a Kafka consumer to see the complete payment history.
+Clearline is a Java 25 simulator for payments between two banks. Send a signed payment request and follow the debit, credit, notification and settlement across five services. A missing recipient causes a compensating journal entry. A lost bank reply exercises recovery without moving the same money twice.
 
-## Run on Windows x64
+[Watch the 65-second walkthrough](docs/demo.mp4) to follow three observed payment histories and the final ledger check.
 
-Open PowerShell in `D:\JAVA\clearline`. Python 3.11.4 or newer, Windows tar and curl, and internet for the initial downloads are required. The setup downloads a portable Java 25 JDK, Maven, PostgreSQL and Kafka. The first build may take several minutes.
+## Run the Windows release
 
-```powershell
-.\Start-Clearline.ps1
-```
-
-The demo seeds two new accounts and exercises three transfers. A successful payment moves 1,250 cents. An unfunded debit is declined. A credit sent to a missing account causes the debit to be reversed. Each request is replayed using its original idempotency key, then retried with a conflicting amount. The demo compares the switch, both banks and the notifier and ends with a direct SQL audit. It exits with a failure code if a check fails and stops the processes it started.
+Extract the Windows x64 ZIP into a folder on D:. Open PowerShell in that folder and run the following command. The release includes Java, PostgreSQL, Kafka and the built services. Windows tar and Python 3.11.4 or newer are required. The default demo runs offline, verifies three payments and stops its processes.
 
 ```powershell
-.\Start-Clearline.ps1 -Mode serve
+.\Run-Clearline.ps1
 ```
 
-Serve mode leaves the stack running until Ctrl+C. The switch listens at `http://127.0.0.1:18080`. Bank Alpha, bank Beta, recon and notifier use ports 18081–18084 respectively. PostgreSQL uses 15432 and Kafka uses 19092–19093. The launcher refuses to start if these ports are occupied.
+From the source checkout, use `.\Start-Clearline.ps1` for the first build. This downloads the toolchain and Maven dependencies under the checkout. Subsequent runs can use the binary launcher. Both paths keep local state under `.local\`. The native stack runs on the existing Windows machine without a cloud account, real bank credentials or a paid software subscription.
 
-All downloads, database files, Kafka logs, local demo credentials and process logs go into the ignored `.local\` directory beneath this checkout. Each Maven module writes its build products to its own `target\` directory. Repeated runs preserve the database and seed fresh accounts. The Java services and infrastructure bind to loopback.
-
-## Architecture
-
-| Module | Responsibility |
+| Launcher mode | What it does |
 | --- | --- |
-| `bank` | One Spring Boot application runs twice. Each bank owns a separate PostgreSQL database. A bank commits the account balances, immutable double-entry journal and idempotent transfer outcome together. |
-| `switch` | Authenticates requests, deduplicates by client and key, leases due work from PostgreSQL and calls banks over HTTP. Each status change appends a history row that also serves as a transactional outbox. |
-| `notifier` | Consumes Kafka events and stores notifications with a unique event ID and payment sequence. |
-| `recon` | Checks one terminal payment against the entries reported by both banks, including the account and amount. Stores the reconciliation result in its own database. |
-| `common` | Shared HTTP service-token authentication and internal HTTP client configuration. |
-| `local-infra` | Resolves the broker and portable database for the local Windows launcher. |
+| `demo` | Checks a completed transfer, a decline, a reversal, replay protection, both bank balances and Kafka notifications. |
+| `serve` | Starts the APIs and leaves them available until Ctrl+C. |
+| `check` | Exercises recovery after a process crash, lost acknowledgements and late credit delivery. |
+| `access` | Tests the documented API routes with anonymous, service and operator identities and checks the five health and metrics endpoints. |
+| `qualify` | Runs the fault campaign, concurrent submissions, seeded payments, daily settlement and a cross-database audit. |
+| `benchmark` | Runs k6 with a warm-up, a five-minute baseline and five tuning changes against a control. |
+| `observe` / `observe-check` | Starts Grafana, Prometheus and Jaeger. The check also exercises a payment and verifies telemetry. |
 
-There is one supported public client, `demo-psp`. Create a payment with `POST /v1/payments` and read it with `GET /v1/payments/{id}`. The signing example in `scripts/local.py` uses the method, request target, ISO timestamp and SHA-256 body hash. Reusing a key with different bytes returns HTTP 422. A duplicate client reference with a new key returns HTTP 409. The banks, reconciliation and notifier require a generated service token.
+For the optional monitoring and benchmark modes, run `.\scripts\monitoring-tools.ps1` once. Select a mode with `.\Run-Clearline.ps1 -Mode serve`. Use different `CLEARLINE_DATA_FOLDER`, `CLEARLINE_LOG_FOLDER` and `CLEARLINE_PORT_OFFSET` values to isolate independent runs. Monitoring reserves additional fixed loopback ports.
 
-The [switch API](docs/api/openapi-switch.json) and [bank API](docs/api/openapi-bank.json) are OpenAPI 3.1 documents covering the implemented payment and ledger endpoints.
+## Try the operator interface
 
-If an HTTP reply is lost, the switch retries the same bank operation. After repeated failures it asks the bank for a fenced outcome. The bank either reports the committed result or records a permanent void marker that prevents late execution. A credit of unknown outcome cannot trigger a refund. Unresolved outcomes reach manual review at the deadline. A reversal remains pending until the bank confirms it. Expired worker leases allow recovery after a switch restart.
-
-## Verification
-
-```powershell
-.\mvnw.ps1 -B -ntp verify
-python .\scripts\local.py demo
-```
-
-The second command requires the local dependencies prepared by the start script. The unit tests exercise the saga transition table. The demo checks actual HTTP requests, balances, replay, payload conflicts, journal conservation, reconciliation and Kafka delivery. Progress and the remaining work are recorded in [the implementation status](docs/status.md).
-
-To exercise process recovery and concurrent retries against the real services, run:
+With the stack in serve mode, run these commands in a second PowerShell window. The first command calculates today's UTC settlement. The others read the stored positions and parked payments. Local operator credentials are generated at first start.
 
 ```powershell
-.\Start-Clearline.ps1 -Mode check
+python scripts/ops.py --role OPS settle
+python scripts/ops.py positions
+python scripts/ops.py parked
 ```
 
-This mode runs loopback-only test proxies in front of the banks. It kills its own switch process after the payer bank commits a debit, restarts the switch against the original database, and checks that recovery produces a single debit and credit. It also tests a lost credit acknowledgement, a missing credit followed by a late delivery, and 1,000 duplicate submissions with up to 24 requests in flight. Each scenario checks the switch history, notifier and both banks. The final SQL audit verifies account balances against the append-only journal.
+The default loopback ports are 18080 for the switch, 18081 and 18082 for the banks, 18083 for reconciliation, and 18084 for notifications. Database and broker ports are 15432 and 19092. Logs, credentials and persistent state stay under `.local\`. Each demo seeds fresh accounts. Stop a serving stack with Ctrl+C before starting another on the same ports.
+
+## Evidence and design
+
+The release campaign independently checked 1,541 payments and 6,453 Kafka notifications against the bank journals. Daily settlement reported zero breaks. The five-minute baseline completed 2,400 scheduled payments at eight per second with a p99 of 250 ms. [Qualification evidence](docs/evidence/qualification.json) · [Performance report](docs/benchmarks/summary.md) · [Release verification](docs/status.md)
+
+- [Architecture and transaction decisions](docs/architecture.md)
+- [Public payments API](docs/api/openapi-switch.json), [bank API](docs/api/openapi-bank.json), [operator and internal APIs](docs/api/openapi-operations.json), [Kafka event schema](docs/api/payment-event.schema.json)
+- [Security and credentials](docs/security.md), [operating procedures](docs/runbooks/operations.md), [service objectives](docs/runbooks/slo.md)
+- [Costs and free local options](docs/costs.md), [FAQ](docs/FAQ.md)
+- [Case study on lost bank replies](docs/case-study.md), [interview notes and measured results](docs/interview.md)
+
+The release uses fictional USD balances, one demo payment client, two banks and a single broker. Each service owns its database on the same local PostgreSQL instance. Linux users with Java 25, Maven, Python 3 and a working Docker engine can use `bash demo.sh` for the Compose smoke test.

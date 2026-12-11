@@ -1,0 +1,53 @@
+x-tracing: &tracing
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  OTEL_METRICS_EXPORTER: none
+  OTEL_LOGS_EXPORTER: none
+  OTEL_TRACES_EXPORTER: otlp
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65 -javaagent:/otel/agent.jar
+x-agent: &agent
+  - ../.local/tools/opentelemetry-javaagent.jar:/otel/agent.jar:ro
+services:
+  alpha:
+    environment: {<<: *tracing, OTEL_SERVICE_NAME: clearline-alpha}
+    volumes: *agent
+  beta:
+    environment: {<<: *tracing, OTEL_SERVICE_NAME: clearline-beta}
+    volumes: *agent
+  switch:
+    environment: {<<: *tracing, OTEL_SERVICE_NAME: clearline-switch}
+    volumes: *agent
+  notifier:
+    environment: {<<: *tracing, OTEL_SERVICE_NAME: clearline-notifier}
+    volumes: *agent
+  recon:
+    environment: {<<: *tracing, OTEL_SERVICE_NAME: clearline-recon}
+    volumes: *agent
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: [obs]
+    ports: ["127.0.0.1:19090:9090"]
+    command: ["--config.file=/etc/clearline/prometheus.yml","--storage.tsdb.retention.time=2d"]
+    volumes:
+      - ../.local/compose/monitoring:/etc/clearline:ro
+      - ./observability/rules.yml:/etc/clearline-rules.yml:ro
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    profiles: [obs]
+    ports: ["127.0.0.1:16686:16686"]
+    command: ["--config","/etc/clearline/jaeger.yml"]
+    volumes:
+      - ../.local/compose/monitoring/jaeger.yml:/etc/clearline/jaeger.yml:ro
+  grafana:
+    image: grafana/grafana:13.2.2
+    profiles: [obs]
+    ports: ["127.0.0.1:13000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/clearline/grafana-password
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ../.local/compose/grafana-password:/run/clearline/grafana-password:ro
+      - ../.local/compose/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/dashboards:/var/lib/clearline/dashboards:ro

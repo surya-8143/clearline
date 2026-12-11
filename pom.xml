@@ -4,9 +4,29 @@
     <groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId>
     <version>4.2.0</version><relativePath/>
   </parent>
-  <groupId>dev.clearline</groupId><artifactId>clearline</artifactId><version>0.1.0-SNAPSHOT</version>
+  <groupId>dev.clearline</groupId><artifactId>clearline</artifactId><version>1.0.0</version>
   <packaging>pom</packaging>
   <properties><java.version>25</java.version></properties>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>at.yawk.lz4</groupId><artifactId>lz4-java</artifactId><version>1.11.4</version></dependency>
+    <dependency><groupId>org.xerial.snappy</groupId><artifactId>snappy-java</artifactId><version>1.1.10.9</version></dependency>
+  </dependencies></dependencyManagement>
+  <build>
+    <plugins>
+      <plugin><groupId>com.diffplug.spotless</groupId><artifactId>spotless-maven-plugin</artifactId><version>3.0.0</version>
+        <configuration><lineEndings>UNIX</lineEndings><formats><format><includes><include>src/**/*.java</include></includes><trimTrailingWhitespace/><endWithNewline/></format></formats></configuration>
+        <executions><execution><phase>verify</phase><goals><goal>check</goal></goals></execution></executions>
+      </plugin>
+      <plugin><groupId>org.jacoco</groupId><artifactId>jacoco-maven-plugin</artifactId><version>0.8.16</version>
+        <executions><execution><goals><goal>prepare-agent</goal></goals></execution>
+          <execution><id>coverage</id><phase>verify</phase><goals><goal>report</goal></goals></execution></executions>
+      </plugin>
+      <plugin><groupId>org.cyclonedx</groupId><artifactId>cyclonedx-maven-plugin</artifactId><version>2.9.3</version><inherited>false</inherited>
+        <configuration><outputFormat>json</outputFormat><includeTestScope>false</includeTestScope></configuration>
+      </plugin>
+    </plugins>
+  </build>
+  <profiles><profile><id>container-it</id><modules><module>integration-tests</module></modules></profile></profiles>
   <modules>
     <module>common</module>
     <module>bank</module>

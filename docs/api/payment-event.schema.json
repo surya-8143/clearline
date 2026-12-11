@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "payments.events.v1",
+  "type": "object",
+  "required": [
+    "eventId",
+    "aggregateId",
+    "sequence",
+    "type",
+    "version",
+    "occurredAt",
+    "data"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "aggregateId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "type": {
+      "const": "payment.status_changed"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "traceparent": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "amountMinor",
+        "currency",
+        "payerBank",
+        "payeeBank"
+      ],
+      "properties": {
+        "from": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "enum": [
+            "RECEIVED",
+            "DEBIT_PENDING",
+            "DEBIT_UNKNOWN",
+            "CREDIT_PENDING",
+            "CREDIT_UNKNOWN",
+            "REVERSAL_PENDING",
+            "COMPLETED",
+            "DECLINED",
+            "REVERSED",
+            "MANUAL_REVIEW"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "currency": {
+          "const": "USD"
+        },
+        "payerBank": {
+          "enum": [
+            "ALPHA",
+            "BETA"
+          ]
+        },
+        "payeeBank": {
+          "enum": [
+            "ALPHA",
+            "BETA"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+name: Tagged release
+on:
+  push:
+    tags: ['v*']
+permissions: {contents: write, packages: write}
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '25', cache: maven}
+      - run: mvn -B -ntp install
+      - run: mvn -B -ntp -pl switch org.pitest:pitest-maven:mutationCoverage
+      - uses: docker/login-action@v3
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
+      - run: |
+          set -euo pipefail
+          for module in bank switch recon notifier; do
+            image="ghcr.io/${GITHUB_REPOSITORY,,}/$module:$GITHUB_REF_NAME"
+            docker build -f deploy/Dockerfile --build-arg MODULE="$module" -t "$image" .
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL "$image"
+            docker push "$image"
+          done
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes target/classes/META-INF/sbom/application.cdx.json
+        env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}

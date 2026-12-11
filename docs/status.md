@@ -1,34 +1,27 @@
-# Implementation status
+# Clearline 1.0.0 local verification
 
-This is the first runnable implementation milestone. The services use Spring Boot, PostgreSQL 18, Flyway and Apache Kafka. The Windows launcher uses local processes so project dependencies, state and logs reside under the checkout without a Docker image store.
+This release runs two simulated banks, a payment switch, a Kafka notifier and reconciliation on the Windows host. It includes deterministic fault injection, an operator CLI, dated settlement reports, dashboards, a portable binary distribution and container packaging.
 
-## Implemented
-
-- Separate bank processes, database owners and bank journals. Seeding has an offsetting mint posting. A deferred database constraint checks each entry at commit.
-- Signed public create and status endpoints, idempotency conflicts, retry scheduling, expiring work leases, fenced resolution, compensating reversals and persisted payment histories.
-- An asynchronous outbox publisher and a consumer with a uniqueness constraint on processed events.
-- On-demand, per-payment reconciliation across both bank APIs and an independent SQL check of balances against postings.
-- A repeatable demo for completed, declined and reversed transfers, and OpenAPI contracts for the switch and bank HTTP endpoints.
-- A local recovery check that injects lost replies, restarts the switch after a bank commit, tests late delivery after fencing, and sends 1,000 duplicate requests.
-- Sixteen transition-table cases plus a model test over 1,000 seeded sequences of delivery and acknowledgement failures.
-
-## Verification on 7 December 2026
-
-The Windows x64 run used Temurin 25.0.5.1, Spring Boot 4.2.0, PostgreSQL 18.7 and Kafka 4.4.0. Maven reported 17 passing tests. The 1,000 seeded model sequences ran in memory as part of those tests.
-
-| Live check | Observed result |
+| Check | Observed result |
 | --- | --- |
-| Completed payment, insufficient funds, missing recipient | The switch reported completion, decline and reversal respectively. Each history matched the Kafka notifications and both banks' journals. |
-| Switch killed after the payer bank committed the debit | The restarted switch recovered the payment from PostgreSQL and completed it with one debit and one credit. |
-| Three credit acknowledgements lost | The bank returned its committed credit during resolution. The payment completed. |
-| Three credit requests lost before reaching the bank | Resolution recorded a void marker. The switch reversed the debit, and the bank refused a late credit. |
-| 1,000 duplicate submissions with up to 24 in flight | All returned one payment ID. The final test account balances were 9,700 and 800 cents, as expected. |
-| Independent SQL audit of both bank databases | Zero unbalanced journal entries, zero discrepancies between postings and stored balances, and zero pending bank attempts. |
+| Authorization | 90 checks passed across 34 documented service routes and the health and metrics endpoints on five processes. [Route-by-route results](evidence/access.json) |
+| Packaging | The extracted Windows release completed all three demo transfers and shut down successfully. Both Compose configurations validated and the Testcontainers suite compiled. Running that suite requires a Docker engine. |
+| Unit build | 25 tests passed, including a state-machine model over 1,000 seeded sequences and seven settlement matcher cases. The local Maven build also passed Spotless. |
+| Mutation testing | PIT killed 20 of 20 mutations in the switch saga. The mutation report covered 18 of 19 lines in the mutated class. |
+| Coverage and replay | The instrumented campaign exercised 483 of 519 application lines (93.1%), 60 of 62 domain lines (96.8%) and 74 of 79 domain branches (93.7%). It quarantined an invalid Kafka event, replayed a corrected event twice, and audited 1,544 payments and 6,465 notifications. [Coverage](evidence/coverage.json) · [Instrumented campaign](evidence/instrumented-campaign.json) |
+| Concurrent idempotency | 1,000 virtual threads released together using one key and one payload returned one payment ID. The separate mixed-key storm submitted another 1,000 requests. |
+| Fault recovery | The test killed the switch after a bank commit, dropped requests and replies, restarted PostgreSQL, stopped Kafka, and resumed 20 payments from manual review after a bank outage. |
+| Randomized transfers | 1,000 seeded end-to-end transfers exercised funded and missing-recipient paths, with selected replays. They ran alongside 20-payment scenario batches. These batches share the injected disruption within each scenario. |
+| Ledger and event audit | The December 11 run checked 1,541 payments and 6,453 notifications across independent databases. Neither bank had an unbalanced entry, balance drift or pending attempt at the end. |
+| Settlement | Zero breaks on repeated daily reconciliation. The banks' net positions were +527,263 and −527,263 USD cents. |
+| Sustained throughput | A five-minute k6 run completed all 2,400 scheduled payments at eight per second, p95 198 ms and p99 250 ms. The independent audit passed after warm-up and measurement. |
+| Observability | All five Prometheus scrape targets were healthy, all four Grafana dashboards loaded and one payment trace included the switch, both banks, notifier and reconciliation. The four alert rules passed their promtool fixtures. |
+| Security scans | Initial scanning found three high-severity results in compression libraries. The release pins lz4-java 1.11.4 and snappy-java 1.1.10.9. The aggregate Java SBOM scan and OS-package scans of four Linux image archives each reported zero high or critical findings with the cached vulnerability database. |
 
-The full-stack randomized campaign, 1,000 simultaneous requests, and throughput measurements remain separate roadmap checks.
+[Campaign and rate sweep](evidence/qualification.json) · [Telemetry evidence](evidence/telemetry.json) · [Trivy scan scope and dates](evidence/security-scan.json) · [Benchmark report](benchmarks/summary.md) · [Recorded walkthrough](demo.mp4)
 
-## Remaining portfolio milestones
+## Scope of the evidence
 
-The roadmap still calls for remaining API and event contracts, Compose and Testcontainers coverage, daily settlement files and batch reconciliation, audited operator tools, OIDC roles, key rotation and rate limits, observability dashboards, the full randomized fault campaign, load benchmarks, CI release gates, and documentation of measured results. Manual-review payments are currently parked for inspection. Phase 11 extensions are outside this milestone.
+The recovery tests accelerate the default fifteen-minute review deadline to six seconds. The workload uses a shared Windows host and a single broker. Tests against this topology do not establish a multi-node availability or real-money security guarantee. The nightly workflow reruns the campaign when installed in a GitHub repository.
 
-The simulator uses fictional balances, a single USD currency, local credentials, internal service tokens and a single broker. The current worker processes one step at a time. Public throughput, resilience and coverage targets require measured runs before they can be claimed.
+The delivery is local to D:. Docker Compose configuration and image assembly are separate from a running Compose deployment. Hosted Actions, CodeQL, registry publication, historical phase releases, external README reviews and the personal interview exercises belong to the publication and career part of the original plan. Local release results do not attest those external checks.

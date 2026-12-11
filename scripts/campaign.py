@@ -18,6 +18,7 @@ class BankGate:
         self.operation = None
         self.mode = None
         self.remaining = 0
+        self.delay = 0
 
     def arm(self, operation, mode, count=1):
         with self.lock:
@@ -27,7 +28,7 @@ class BankGate:
 
     def take(self, path):
         with self.lock:
-            if self.remaining and path.endswith("/"+self.operation):
+            if self.remaining and (self.operation=="*" or path.endswith("/"+self.operation)):
                 self.remaining -= 1
                 return self.mode
         return None
@@ -64,6 +65,11 @@ class BankGate:
                     self.send_error(400)
                     return
                 mode = gate.take(self.path)
+                if gate.delay:
+                    __import__("time").sleep(gate.delay)
+                if mode == "reset":
+                    self.close_connection = True
+                    return
                 if mode == "before":
                     self.send_error(503)
                     return

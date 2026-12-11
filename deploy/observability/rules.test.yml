@@ -1,0 +1,20 @@
+rule_files: [rules.yml]
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - {series: 'clearline_outbox_oldest_age_seconds', values: '31+0x20'}
+      - {series: 'clearline_payment_oldest_nonterminal_seconds', values: '610+0x20'}
+      - {series: 'clearline_recon_breaks_open', values: '1+0x20'}
+    alert_rule_test:
+      - {eval_time: 2m, alertname: OutboxDelayed, exp_alerts: [{exp_labels: {}}]}
+      - {eval_time: 2m, alertname: PaymentStuck, exp_alerts: [{exp_labels: {}}]}
+      - {eval_time: 2m, alertname: IncidentNeedsOperator, exp_alerts: [{exp_labels: {}}]}
+  - interval: 15s
+    input_series:
+      - {series: 'clearline_payment_duration_seconds_bucket{le="5"}', values: '0+0x40'}
+      - {series: 'clearline_payment_duration_seconds_bucket{le="10"}', values: '0+15x40'}
+      - {series: 'clearline_payment_duration_seconds_bucket{le="+Inf"}', values: '0+15x40'}
+    alert_rule_test:
+      - {eval_time: 7m, alertname: PaymentLatency, exp_alerts: [{exp_labels: {}}]}
+      - {eval_time: 7m, alertname: OutboxDelayed, exp_alerts: []}

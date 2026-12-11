@@ -1,0 +1,635 @@
+{
+  "routes": 34,
+  "checks": [
+    {
+      "service": "alpha",
+      "route": "/internal/v1/accounts",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/accounts",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/accounts",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/accounts",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/accounts/{id}",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/accounts/{id}",
+      "method": "GET",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/accounts/{id}",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/accounts/{id}",
+      "method": "GET",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}",
+      "method": "GET",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}",
+      "method": "GET",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/debit",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/debit",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/debit",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/debit",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/credit",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/credit",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/credit",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/credit",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/debit/reverse",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/debit/reverse",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/debit/reverse",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/debit/reverse",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/debit/resolve",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/debit/resolve",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/debit/resolve",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/debit/resolve",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/credit/resolve",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/credit/resolve",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/credit/resolve",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/credit/resolve",
+      "method": "POST",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/admin/v1/payments",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/admin/v1/payments",
+      "method": "GET",
+      "identity": "internal",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/admin/v1/payments",
+      "method": "GET",
+      "identity": "AUDITOR",
+      "status": 200
+    },
+    {
+      "service": "switch",
+      "route": "/admin/v1/payments/{id}/retry-now",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/admin/v1/payments/{id}/retry-now",
+      "method": "POST",
+      "identity": "internal",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/admin/v1/payments/{id}/retry-now",
+      "method": "POST",
+      "identity": "AUDITOR",
+      "status": 403
+    },
+    {
+      "service": "switch",
+      "route": "/admin/v1/audit",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/admin/v1/audit",
+      "method": "GET",
+      "identity": "internal",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/admin/v1/audit",
+      "method": "GET",
+      "identity": "AUDITOR",
+      "status": 200
+    },
+    {
+      "service": "switch",
+      "route": "/internal/v1/payments/{id}",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/internal/v1/payments/{id}",
+      "method": "GET",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/internal/v1/settlement?date=2026-12-11",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/internal/v1/settlement?date=2026-12-11",
+      "method": "GET",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/statements/clearing?date=2026-12-11",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/statements/clearing?date=2026-12-11",
+      "method": "GET",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/statements/clearing?date=2026-12-11",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/statements/clearing?date=2026-12-11",
+      "method": "GET",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/attempts/DEBIT",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/internal/v1/transfers/{id}/attempts/DEBIT",
+      "method": "GET",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/attempts/DEBIT",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/internal/v1/transfers/{id}/attempts/DEBIT",
+      "method": "GET",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/payments/{id}",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/payments/{id}",
+      "method": "POST",
+      "identity": "internal",
+      "status": 401
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/payments/{id}",
+      "method": "POST",
+      "identity": "AUDITOR",
+      "status": 403
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/run?date=2026-12-11",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/run?date=2026-12-11",
+      "method": "POST",
+      "identity": "internal",
+      "status": 401
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/run?date=2026-12-11",
+      "method": "POST",
+      "identity": "AUDITOR",
+      "status": 403
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/breaks?date=2026-12-11",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/breaks?date=2026-12-11",
+      "method": "GET",
+      "identity": "internal",
+      "status": 401
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/breaks?date=2026-12-11",
+      "method": "GET",
+      "identity": "AUDITOR",
+      "status": 200
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/positions?date=2026-12-11",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/positions?date=2026-12-11",
+      "method": "GET",
+      "identity": "internal",
+      "status": 401
+    },
+    {
+      "service": "recon",
+      "route": "/admin/v1/recon/positions?date=2026-12-11",
+      "method": "GET",
+      "identity": "AUDITOR",
+      "status": 200
+    },
+    {
+      "service": "notifier",
+      "route": "/internal/v1/notifications/{id}",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "notifier",
+      "route": "/internal/v1/notifications/{id}",
+      "method": "GET",
+      "identity": "OPS",
+      "status": 401
+    },
+    {
+      "service": "notifier",
+      "route": "/admin/v1/dead-letters",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "notifier",
+      "route": "/admin/v1/dead-letters",
+      "method": "GET",
+      "identity": "internal",
+      "status": 401
+    },
+    {
+      "service": "notifier",
+      "route": "/admin/v1/dead-letters",
+      "method": "GET",
+      "identity": "AUDITOR",
+      "status": 200
+    },
+    {
+      "service": "notifier",
+      "route": "/admin/v1/dead-letters/{id}/replay",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "notifier",
+      "route": "/admin/v1/dead-letters/{id}/replay",
+      "method": "POST",
+      "identity": "internal",
+      "status": 401
+    },
+    {
+      "service": "notifier",
+      "route": "/admin/v1/dead-letters/{id}/replay",
+      "method": "POST",
+      "identity": "AUDITOR",
+      "status": 403
+    },
+    {
+      "service": "switch",
+      "route": "/v1/payments",
+      "method": "POST",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/v1/payments/{id}",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/actuator/health",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 200
+    },
+    {
+      "service": "alpha",
+      "route": "/actuator/prometheus",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "alpha",
+      "route": "/actuator/prometheus",
+      "method": "GET",
+      "identity": "internal",
+      "status": 200
+    },
+    {
+      "service": "beta",
+      "route": "/actuator/health",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 200
+    },
+    {
+      "service": "beta",
+      "route": "/actuator/prometheus",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "beta",
+      "route": "/actuator/prometheus",
+      "method": "GET",
+      "identity": "internal",
+      "status": 200
+    },
+    {
+      "service": "switch",
+      "route": "/actuator/health",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 200
+    },
+    {
+      "service": "switch",
+      "route": "/actuator/prometheus",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "switch",
+      "route": "/actuator/prometheus",
+      "method": "GET",
+      "identity": "internal",
+      "status": 200
+    },
+    {
+      "service": "notifier",
+      "route": "/actuator/health",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 200
+    },
+    {
+      "service": "notifier",
+      "route": "/actuator/prometheus",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "notifier",
+      "route": "/actuator/prometheus",
+      "method": "GET",
+      "identity": "internal",
+      "status": 200
+    },
+    {
+      "service": "recon",
+      "route": "/actuator/health",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 200
+    },
+    {
+      "service": "recon",
+      "route": "/actuator/prometheus",
+      "method": "GET",
+      "identity": "anonymous",
+      "status": 401
+    },
+    {
+      "service": "recon",
+      "route": "/actuator/prometheus",
+      "method": "GET",
+      "identity": "internal",
+      "status": 200
+    }
+  ]
+}

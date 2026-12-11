@@ -1,0 +1,17 @@
+{
+  "overallLine": {
+    "covered": 483,
+    "total": 519,
+    "fraction": 0.930635838150289
+  },
+  "domainLine": {
+    "covered": 60,
+    "total": 62,
+    "fraction": 0.967741935483871
+  },
+  "domainBranch": {
+    "covered": 74,
+    "total": 79,
+    "fraction": 0.9367088607594937
+  }
+}

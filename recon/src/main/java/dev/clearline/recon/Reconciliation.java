@@ -11,7 +11,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 class Reconciliation {
     record Payment(String status,@JsonProperty("payer_bank") String payerBank,@JsonProperty("payee_bank") String payeeBank,
                    @JsonProperty("payer_account") UUID payerAccount,@JsonProperty("payee_account") UUID payeeAccount,
-                   @JsonProperty("amount_minor") long amountMinor,UUID id) {}
+                   @JsonProperty("amount_minor") long amountMinor,UUID id,String traceparent) {}
     record Posting(String leg,@JsonProperty("account_id") UUID account,@JsonProperty("amount_minor") long amount) {}
     record Entry(String bank,Posting posting) {}
     private final RestClient http;
@@ -25,6 +25,10 @@ class Reconciliation {
     @PostMapping("/admin/v1/recon/payments/{id}")
     Map<String,String> check(@PathVariable UUID id) {
         Payment p=Objects.requireNonNull(http.get().uri(switchUrl+"/internal/v1/payments/"+id).retrieve().body(Payment.class));
+        return dev.clearline.common.TraceBridge.within("recon.compare",p.traceparent(),id.toString(),()->compare(p));
+    }
+    private Map<String,String> compare(Payment p) {
+        var id=p.id();
         if(!Set.of("COMPLETED","REVERSED","DECLINED").contains(p.status())) return Map.of("outcome","PENDING");
         Set<Entry> expected=new HashSet<>();
         if(!p.status().equals("DECLINED"))

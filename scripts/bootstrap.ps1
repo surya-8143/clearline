@@ -12,7 +12,7 @@ function Install-Archive($name, $url, $algorithm, $digest) {
     tar -xf $archive -C $tools
     if ($LASTEXITCODE -ne 0) { throw "Cannot extract $archive" }
 }
-$jdk = (Invoke-RestMethod 'https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture=x64&image_type=jdk&os=windows&vendor=eclipse')[0].binary.package
-Install-Archive jdk $jdk.link SHA256 $jdk.checksum
+$jdkUrl = 'https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip'
+Install-Archive jdk $jdkUrl SHA256 '849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b'
 $url = 'https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.zip'
 Install-Archive maven $url SHA512 ((Invoke-RestMethod "$url.sha512").Trim())

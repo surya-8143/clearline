@@ -22,12 +22,16 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / ".local"
-LIB = LOCAL / "infra"
-DATA = LOCAL / "data"
-LOG = LOCAL / "logs"
+LIB = LOCAL / "infra-1.0.0"
+DATA = LOCAL / os.environ.get("CLEARLINE_DATA_FOLDER","data")
+if not DATA.resolve().is_relative_to(LOCAL.resolve()):
+    raise ValueError("State must reside inside the project cache")
+LOG = LOCAL / os.environ.get("CLEARLINE_LOG_FOLDER","logs")
+if not LOG.resolve().is_relative_to(LOCAL.resolve()): raise ValueError("Logs must reside inside project cache")
 DATABASES = ("bank_alpha", "bank_beta", "switch_db", "notifier_db", "recon_db")
 PORT = {"pg":15432, "broker":19092, "controller":19093, "switch":18080, "alpha":18081,
         "beta":18082, "recon":18083, "notifier":18084}
+PORT = {k: v+int(os.environ.get("CLEARLINE_PORT_OFFSET","0")) for k,v in PORT.items()}
 PROCESSES = []
 ENV = os.environ.copy()
 JVM = []
@@ -51,7 +55,13 @@ def initialize():
         keys = ["PGPASSWORD", "SERVICE_TOKEN", "CLIENT_SECRET"] + ["PASSWORD_"+db for db in DATABASES]
         with secret_file.open("x", encoding="utf-8") as stream:
             json.dump({key: secrets.token_hex(32) for key in keys}, stream)
-    ENV.update(json.loads(secret_file.read_text()))
+    credentials = json.loads(secret_file.read_text())
+    if "ADMIN_JWT_KEY" not in credentials:
+        credentials["ADMIN_JWT_KEY"] = secrets.token_hex(32)
+        pending = secret_file.with_suffix(".new")
+        pending.write_text(json.dumps(credentials),encoding="utf-8")
+        pending.replace(secret_file)
+    ENV.update(credentials)
     ENV.update(PGPORT=str(PORT["pg"]), KAFKA_ADDRESS=f"127.0.0.1:{PORT['broker']}",
                ALPHA_URL=url("alpha"), BETA_URL=url("beta"), SWITCH_URL=url("switch"))
 
@@ -65,10 +75,12 @@ def run(command, **kwargs):
 
 
 def start(name, command, extra=None):
-    excluded = {"PGPASSWORD", "CLIENT_SECRET", "SERVICE_TOKEN", *("PASSWORD_"+db for db in DATABASES)}
+    excluded = {"PGPASSWORD", "CLIENT_SECRET", "SERVICE_TOKEN", "ADMIN_JWT_KEY", *("PASSWORD_"+db for db in DATABASES)}
     child_env = {key: value for key, value in ENV.items() if key not in excluded}
-    if name not in ("kafka", "postgres"):
+    if name in SERVICE_MODULES:
         child_env["SERVICE_TOKEN"] = ENV["SERVICE_TOKEN"]
+    if name in ("switch","recon","notifier"):
+        child_env["ADMIN_JWT_KEY"] = ENV["ADMIN_JWT_KEY"]
     if name == "switch":
         child_env["CLIENT_SECRET"] = ENV["CLIENT_SECRET"]
     log = open(LOG / (name+".log"), "wb")
@@ -119,7 +131,7 @@ def postgres():
     ENV["PATH"] = env_path
     cluster = DATA / "postgres"
     if not (cluster / "PG_VERSION").is_file():
-        pwfile = LOCAL / "tmp/init-password"
+        pwfile = DATA / "init-password"
         pwfile.write_text(ENV["PGPASSWORD"], encoding="ascii")
         try:
             run([bin_dir/"initdb.exe", "-D", cluster, "-U", "postgres", "--pwfile="+str(pwfile),
@@ -159,12 +171,36 @@ SERVICE_MODULES = {
 
 def start_service(name, overrides=None):
     module, db = SERVICE_MODULES[name]
-    jar = next((ROOT/module/"target").glob(module+"-*.jar"))
+    jar = ROOT / module / "target" / (module+"-1.0.0.jar")
+    if not jar.is_file(): raise FileNotFoundError("Build or extract the 1.0.0 service: "+str(jar))
     settings = {"SERVICE_PORT":str(PORT[name]), "DATABASE_URL":f"jdbc:postgresql://127.0.0.1:{PORT['pg']}/{db}",
                 "DATABASE_USER":db+"_app", "DATABASE_PASSWORD":ENV["PASSWORD_"+db]}
-    proc = start(name, JVM+["-jar",str(jar)], {**settings, **(overrides or {})})
-    wait(lambda: request(name,"/actuator/health")["status"]=="UP",90,name)
+    if name=="recon" and DATA!=LOCAL/"data":
+        settings["REPORT_DIR"]=str(DATA/"reports")
+    tracing = ENV.get("CLEARLINE_TRACING")=="1"
+    options = ["-XX:TieredStopAtLevel=1", "-XX:ActiveProcessorCount=3", "-Xmx320m",
+               "-javaagent:"+str(LOCAL/"tools/opentelemetry-javaagent.jar")] if tracing else []
+    if tracing:
+        settings.update(OTEL_SERVICE_NAME="clearline-"+name,OTEL_TRACES_EXPORTER="otlp",
+                        OTEL_METRICS_EXPORTER="none",OTEL_LOGS_EXPORTER="none",
+                        OTEL_EXPORTER_OTLP_ENDPOINT="http://127.0.0.1:4318",OTEL_BSP_SCHEDULE_DELAY="250")
+    if ENV.get("CLEARLINE_COVERAGE")=="1":
+        agent = next((LOCAL/"m2/org/jacoco/org.jacoco.agent").glob("*/org.jacoco.agent-*-runtime.jar"))
+        cov_port = PORT[name]+3000
+        options.append(f"-javaagent:{agent}=output=tcpserver,address=127.0.0.1,port={cov_port},includes=dev.clearline.*")
+    proc = start(name, JVM+options+["-jar",str(jar)], {**settings, **(overrides or {})})
+    wait(lambda: request(name,"/actuator/health")["status"]=="UP",240 if tracing else 90,name)
     return proc
+
+
+def operator_token(role="OPS"):
+    def segment(data):
+        return base64.urlsafe_b64encode(json.dumps(data,separators=(",",":")).encode()).rstrip(b"=")
+    now=int(time.time())
+    claim={"iss":"clearline-local","aud":"clearline-admin","roles":[role],"iat":now,"exp":now+300,"sub":"local-"+role.lower()}
+    message=segment({"alg":"HS256","typ":"JWT"})+b"."+segment(claim)
+    sig=base64.urlsafe_b64encode(hmac.digest(ENV["ADMIN_JWT_KEY"].encode(),message,"sha256")).rstrip(b"=")
+    return (message+b"."+sig).decode()
 
 
 def request(service,path,data=None,key=None,signed=False,wait_seconds=5):
@@ -176,7 +212,9 @@ def request(service,path,data=None,key=None,signed=False,wait_seconds=5):
         digest=hmac.digest(ENV["CLIENT_SECRET"].encode(),"\n".join(fields).encode(),"sha256")
         headers.update({"X-Client-Id":"demo-psp","X-Timestamp":issued,"X-Signature":base64.b64encode(digest).decode()})
         if key: headers.update({"Idempotency-Key":key,"Prefer":f"wait={wait_seconds}"})
-    elif path.startswith(("/internal/","/admin/")):
+    elif path.startswith("/admin/"):
+        headers["Authorization"]="Bearer "+operator_token()
+    elif path.startswith("/internal/"):
         headers["X-Service-Token"]=ENV["SERVICE_TOKEN"]
     req=urllib.request.Request(url(service)+path,raw,headers)
     with urllib.request.urlopen(req,timeout=9) as response:
@@ -188,7 +226,7 @@ def require(condition,message):
         raise RuntimeError(message)
 
 
-def demo():
+def demo(notification_timeout=45):
     payer=request("alpha","/internal/v1/accounts",{"amountMinor":10000})["id"]
     payee=request("beta","/internal/v1/accounts",{"amountMinor":500})["id"]
     def payment(amount,recipient,expected):
@@ -211,9 +249,10 @@ def demo():
         require(result["outcome"]=="MATCH","Unmatched bank records: "+str(result))
         states=[r["to"] for r in replay["timeline"]]
         wait(lambda: [r["status"] for r in request("notifier","/internal/v1/notifications/"+view["paymentId"])]==states,
-             45,"Kafka notification history")
+             notification_timeout,"Kafka notification history for "+view["paymentId"])
         print(f"{view['paymentId']}  {' -> '.join(states)}  MATCH",flush=True)
-    payment(1250,payee,"COMPLETED")
+        return view["paymentId"]
+    completed_id=payment(1250,payee,"COMPLETED")
     payment(20000,payee,"FAILED")
     payment(250,str(uuid.uuid4()),"REVERSED")
     for bank,account,balance in (("alpha",payer,8750),("beta",payee,1750)):
@@ -221,11 +260,12 @@ def demo():
         require(actual==balance,f"{bank} expected {balance}, got {actual}")
     run(java_tool(str(ROOT/"scripts/DatabaseSetup.java"),"audit"))
     print("PASS: balances, duplicate submissions, payload conflicts, reversals, reconciliation and event delivery.",flush=True)
+    return completed_id
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action",choices=["demo","serve","check"])
+    parser.add_argument("action",choices=["demo","serve","check","qualify","observe","observe-check","benchmark","access"])
     args=parser.parse_args()
     initialize()
     pg=None
@@ -236,13 +276,29 @@ def main():
                 probe.bind(("127.0.0.1",port))
         pg=postgres()
         kafka()
+        if args.action=="benchmark":
+            import tunings
+            tunings.run(sys.modules[__name__]);return
+        if args.action=="qualify":
+            import qualification
+            qualification.run(sys.modules[__name__],pg)
+            return
+        if args.action in ("observe","observe-check"):
+            import observability
+            observability.start(sys.modules[__name__])
         if args.action=="check":
             import campaign
             campaign.run(sys.modules[__name__])
             return
         for name in SERVICE_MODULES:
             start_service(name)
-        if args.action=="demo":
+        if args.action=="observe-check":
+            import telemetry_check
+            telemetry_check.verify(sys.modules[__name__])
+        elif args.action=="access":
+            import access_checks
+            access_checks.verify(sys.modules[__name__])
+        elif args.action=="demo":
             demo()
         else:
             print("Clearline is running at "+url("switch")+". Ctrl+C stops this stack.",flush=True)

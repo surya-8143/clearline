@@ -1,0 +1,13 @@
+**
+!bank/
+!bank/target/
+!bank/target/*.jar
+!switch/
+!switch/target/
+!switch/target/*.jar
+!recon/
+!recon/target/
+!recon/target/*.jar
+!notifier/
+!notifier/target/
+!notifier/target/*.jar

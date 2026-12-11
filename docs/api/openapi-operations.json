@@ -1,0 +1,786 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Clearline operator and service APIs",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/admin/v1/payments": {
+      "get": {
+        "operationId": "listPayments",
+        "description": "List up to 200 payments in a selected internal state. Default MANUAL_REVIEW.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18080"
+          }
+        ],
+        "security": [
+          {
+            "Operator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Insufficient operator role"
+          }
+        }
+      }
+    },
+    "/admin/v1/payments/{id}/retry-now": {
+      "post": {
+        "operationId": "retryPayment",
+        "description": "Schedule eligible work and record the reason and actor.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18080"
+          }
+        ],
+        "security": [
+          {
+            "Operator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Insufficient operator role"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryReason"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/audit": {
+      "get": {
+        "operationId": "listAudit",
+        "description": "Read the latest 200 switch operator actions.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18080"
+          }
+        ],
+        "security": [
+          {
+            "Operator": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Insufficient operator role"
+          }
+        }
+      }
+    },
+    "/internal/v1/payments/{id}": {
+      "get": {
+        "operationId": "internalPayment",
+        "description": "Return the switch record to reconciliation.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18080"
+          }
+        ],
+        "security": [
+          {
+            "ServiceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchPayment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/internal/v1/settlement": {
+      "get": {
+        "operationId": "switchStatement",
+        "description": "Payment records created on the given UTC date, one JSON object per line.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18080"
+          }
+        ],
+        "security": [
+          {
+            "ServiceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/internal/v1/statements/clearing": {
+      "get": {
+        "operationId": "bankStatement",
+        "description": "Clearing postings for the given UTC date. Both banks implement this operation.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18081"
+          },
+          {
+            "url": "http://127.0.0.1:18082"
+          }
+        ],
+        "security": [
+          {
+            "ServiceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/internal/v1/transfers/{ref}/attempts/{leg}": {
+      "get": {
+        "operationId": "bankAttempt",
+        "description": "Read the stored bank attempt status.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18081"
+          },
+          {
+            "url": "http://127.0.0.1:18082"
+          }
+        ],
+        "security": [
+          {
+            "ServiceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "leg",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "DEBIT",
+                "CREDIT",
+                "DEBIT_REVERSAL"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/admin/v1/recon/payments/{id}": {
+      "post": {
+        "operationId": "comparePayment",
+        "description": "Compare bank postings with the switch outcome.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18083"
+          }
+        ],
+        "security": [
+          {
+            "Operator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Insufficient operator role"
+          }
+        }
+      }
+    },
+    "/admin/v1/recon/run": {
+      "post": {
+        "operationId": "settleDay",
+        "description": "Recalculate the UTC date and optionally attempt eligible idempotent repairs.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18083"
+          }
+        ],
+        "security": [
+          {
+            "Operator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "repair",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "payments": {
+                      "type": "integer"
+                    },
+                    "netMinor": {
+                      "$ref": "#/components/schemas/Positions"
+                    },
+                    "breaks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Finding"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Insufficient operator role"
+          }
+        }
+      }
+    },
+    "/admin/v1/recon/breaks": {
+      "get": {
+        "operationId": "readBreaks",
+        "description": "Read stored breaks for a UTC date.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18083"
+          }
+        ],
+        "security": [
+          {
+            "Operator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Finding"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Insufficient operator role"
+          }
+        }
+      }
+    },
+    "/admin/v1/recon/positions": {
+      "get": {
+        "operationId": "readPositions",
+        "description": "Read net minor units per bank.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18083"
+          }
+        ],
+        "security": [
+          {
+            "Operator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Positions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Insufficient operator role"
+          }
+        }
+      }
+    },
+    "/internal/v1/notifications/{id}": {
+      "get": {
+        "operationId": "notifications",
+        "description": "List applied payment status notifications in sequence.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18084"
+          }
+        ],
+        "security": [
+          {
+            "ServiceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/admin/v1/dead-letters": {
+      "get": {
+        "operationId": "deadLetters",
+        "description": "Read invalid event coordinates and replay status.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18084"
+          }
+        ],
+        "security": [
+          {
+            "Operator": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Insufficient operator role"
+          }
+        }
+      }
+    },
+    "/admin/v1/dead-letters/{id}/replay": {
+      "post": {
+        "operationId": "replay",
+        "description": "Submit a corrected event using its original identity.",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:18084"
+          }
+        ],
+        "security": [
+          {
+            "Operator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Insufficient operator role"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "payment-event.schema.json"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SwitchPayment": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "amount_minor"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "integer"
+          },
+          "traceparent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Finding": {
+        "type": "object",
+        "required": [
+          "txnRef",
+          "bank",
+          "leg",
+          "kind",
+          "detail"
+        ],
+        "properties": {
+          "txnRef": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bank": {
+            "type": "string"
+          },
+          "leg": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "STUCK",
+              "ORPHAN_AT_BANK",
+              "UNEXPECTED_AT_BANK",
+              "AMOUNT_MISMATCH",
+              "TIMING",
+              "MISSING_AT_BANK"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "Positions": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "integer"
+        }
+      },
+      "RetryReason": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "Operator": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "ServiceToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Service-Token"
+      }
+    }
+  }
+}

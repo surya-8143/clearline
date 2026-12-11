@@ -1,0 +1,17 @@
+{
+  "dashboards": {
+    "payments": "Payment outcomes",
+    "banks": "Bank calls",
+    "events": "Events and settlement",
+    "runtime": "JVM and database"
+  },
+  "healthyTargets": 5,
+  "traceID": "e1333236ea0ad39ed2018161c0324e1d",
+  "services": [
+    "clearline-alpha",
+    "clearline-beta",
+    "clearline-notifier",
+    "clearline-recon",
+    "clearline-switch"
+  ]
+}

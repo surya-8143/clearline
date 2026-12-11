@@ -27,6 +27,18 @@ class Payments {
     private final TransactionTemplate tx;
     private final ObjectMapper json;
     private final byte[] secret;
+    @Value("${PAYMENT_DEADLINE_SECONDS:900}") private int deadlineSeconds;
+    @Value("${CLIENT_RATE_PER_SECOND:250}") private int allowedRate;
+    @Value("${MAX_PAYMENT_MINOR:1000000000}") private long maxPayment;
+    private double tokens;
+    private long lastRefill;
+    private synchronized void takeToken() {
+        long now=System.nanoTime();
+        tokens=lastRefill==0 ? allowedRate : Math.min(allowedRate,tokens+(now-lastRefill)/1e9*allowedRate);
+        lastRefill=now;
+        if(tokens<1) throw error(429,"RATE_LIMITED");
+        tokens--;
+    }
 
     Payments(JdbcClient db, TransactionTemplate tx, ObjectMapper json, @Value("${CLIENT_SECRET}") String secret) {
         this.db=db; this.tx=tx; this.json=json; this.secret=secret.getBytes(StandardCharsets.UTF_8);
@@ -37,11 +49,12 @@ class Payments {
         byte[] body=req.getInputStream().readNBytes(65537);
         if(body.length>65536) throw error(413,"BODY_TOO_LARGE");
         String hash=verify(req,body);
+        takeToken();
         Command c;
         try { c=json.readValue(body,Command.class); }
         catch (RuntimeException e) { throw error(400,"VALIDATION_FAILED"); }
         if(c==null || key.isBlank() || key.length()>200 || c.clientReference()==null || c.clientReference().isBlank()
-                || c.clientReference().length()>200 || c.amountMinor()<=0 || !"USD".equals(c.currency())
+                || c.clientReference().length()>200 || c.amountMinor()<=0 || c.amountMinor()>maxPayment || !"USD".equals(c.currency())
                 || c.payer()==null || c.payee()==null || c.payer().accountId()==null || c.payee().accountId()==null)
             throw error(400,"VALIDATION_FAILED");
         if(c.payer().bank()==null || c.payee().bank()==null || !BANKS.contains(c.payer().bank()) || !BANKS.contains(c.payee().bank()))
@@ -49,10 +62,11 @@ class Payments {
         Accepted accepted=tx.execute(ignore -> {
             var inserted=db.sql("""
                     insert into payment(client_id,idem_key,body_hash,client_reference,payer_bank,payer_account,
-                      payee_bank,payee_account,amount_minor,currency) values ('demo-psp',?,?,?,?,?,?,?,?,?)
+                      payee_bank,payee_account,amount_minor,currency,traceparent,deadline)
+                    values ('demo-psp',?,?,?,?,?,?,?,?,?,?,now()+make_interval(secs => ?))
                     on conflict do nothing returning id
                     """).params(key,hash,c.clientReference(),c.payer().bank(),c.payer().accountId(),c.payee().bank(),
-                            c.payee().accountId(),c.amountMinor(),c.currency()).query(UUID.class).optional();
+                            c.payee().accountId(),c.amountMinor(),c.currency(),dev.clearline.common.TraceBridge.current(),deadlineSeconds).query(UUID.class).optional();
             if(inserted.isPresent()) {
                 db.sql("insert into payment_event(payment_id,seq,to_status) values (?,1,'RECEIVED')").param(inserted.get()).update();
                 return new Accepted(inserted.get(),false);
@@ -77,12 +91,13 @@ class Payments {
     @GetMapping("/v1/payments/{id}")
     Map<String,Object> read(@PathVariable UUID id,HttpServletRequest req) throws Exception {
         verify(req,new byte[0]);
+        takeToken();
         return view(id);
     }
 
     @GetMapping("/internal/v1/payments/{id}")
     Map<String,Object> internal(@PathVariable UUID id) {
-        var rows=db.sql("select id,status,payer_bank,payee_bank,payer_account,payee_account,amount_minor from payment where id=?")
+        var rows=db.sql("select id,status,payer_bank,payee_bank,payer_account,payee_account,amount_minor,traceparent from payment where id=?")
                 .param(id).query().listOfRows();
         if(rows.isEmpty()) throw error(404,"PAYMENT_NOT_FOUND");
         return rows.getFirst();

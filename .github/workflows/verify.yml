@@ -1,0 +1,40 @@
+name: Verify Clearline
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '25', cache: maven}
+      - run: python scripts/check-contracts.py
+      - run: docker run --rm --entrypoint /bin/promtool -v "$PWD/deploy/observability:/rules:ro" -w /rules prom/prometheus:v3.16.0 test rules rules.test.yml
+      - run: mvn -B -ntp -Pcontainer-it install
+      - run: mvn -B -ntp -pl switch org.pitest:pitest-maven:mutationCoverage
+      - run: python scripts/compose-env.py
+      - run: docker compose --env-file .local/compose/.env -f deploy/compose.yml up -d --build
+      - run: |
+          for port in 18080 18081 18082 18083 18084; do
+            curl --fail --retry 60 --retry-all-errors --retry-delay 2 "http://127.0.0.1:$port/actuator/health"
+          done
+          python scripts/compose-smoke.py
+      - uses: gitleaks/gitleaks-action@v2
+        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+      - uses: aquasecurity/trivy-action@master
+        with: {scan-type: 'fs', scan-ref: '.', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1', skip-dirs: '.local'}
+      - if: always()
+        run: docker compose --env-file .local/compose/.env -f deploy/compose.yml down
+  codeql:
+    runs-on: ubuntu-latest
+    permissions: {contents: read, security-events: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '25', cache: maven}
+      - uses: github/codeql-action/init@v4
+        with: {languages: java-kotlin, build-mode: manual}
+      - run: mvn -B -ntp -DskipTests package
+      - uses: github/codeql-action/analyze@v4

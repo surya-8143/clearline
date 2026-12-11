@@ -18,6 +18,7 @@ class Ledger {
     record Account(UUID id, long balanceMinor, boolean active) {}
     record Attempt(UUID accountId, Long amountMinor, String currency, String status, String declineCode) {}
 
+    @org.springframework.beans.factory.annotation.Value("${CLEARING_SHARDS:1}") private int shardCount;
     private final JdbcClient db;
     Ledger(JdbcClient db) { this.db = db; }
 
@@ -80,7 +81,12 @@ class Ledger {
         }
         String status = decline == null ? "APPLIED" : "DECLINED";
         if (decline == null) {
-            UUID clearing = internal("CLEARING");
+            int shard=Math.floorMod(ref.hashCode(),Math.clamp(shardCount,1,16));
+            UUID clearing = reversal ? db.sql("""
+                    select p.account_id from posting p join account a on a.id=p.account_id join journal j on j.id=p.journal_id
+                    where j.txn_ref=? and j.leg='DEBIT' and a.kind='CLEARING'
+                    """).param(ref).query(UUID.class).single()
+                    : db.sql("select id from account where kind='CLEARING' and shard=?").param(shard).query(UUID.class).single();
             boolean debit = leg.equals("DEBIT");
             post(ref, leg, debit ? request.accountId() : clearing, debit ? clearing : request.accountId(), request.amountMinor());
         }
@@ -99,6 +105,10 @@ class Ledger {
         return new Result(result.status(),result.declineCode());
     }
 
+    @GetMapping(value="/transfers/{ref}/attempts/{leg:DEBIT|CREDIT|DEBIT_REVERSAL}",produces="text/plain")
+    String attemptState(@PathVariable UUID ref,@PathVariable String leg) {
+        return db.sql("select status from attempt where txn_ref=? and leg=?").params(ref,leg).query(String.class).optional().orElse("NOT_FOUND");
+    }
     @GetMapping("/transfers/{ref}")
     List<Map<String,Object>> entries(@PathVariable UUID ref) {
         return db.sql("""

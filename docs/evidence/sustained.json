@@ -1,0 +1,16 @@
+{
+  "platform": "Windows-10-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "available_cpu_count": 12,
+  "experiments": [],
+  "sustained": {
+    "name": "steady-state",
+    "duration": "5m",
+    "offered_per_s": 8,
+    "requests": 2400,
+    "completed_fraction": 1,
+    "p95_ms": 198.090185,
+    "p99_ms": 250.33563599999982,
+    "passed": true
+  }
+}

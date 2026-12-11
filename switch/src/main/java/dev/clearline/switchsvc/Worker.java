@@ -13,9 +13,10 @@ import org.springframework.web.client.RestClientException;
 @Component
 class Worker {
     record Work(UUID id, String status, String payerBank, UUID payerAccount, String payeeBank, UUID payeeAccount,
-                long amountMinor, String currency, int failures, boolean expired, UUID lease) {}
+                long amountMinor, String currency, int failures, boolean expired, UUID lease,String traceparent,long ageMs) {}
     record Result(String status,String declineCode) {}
     private final JdbcClient db;
+    @org.springframework.beans.factory.annotation.Autowired private io.micrometer.core.instrument.MeterRegistry metrics;
     private final TransactionTemplate tx;
     private final RestClient http;
     private final Map<String,String> banks;
@@ -24,18 +25,28 @@ class Worker {
         this.db=db; this.tx=tx; this.http=http; banks=Map.of("ALPHA",alpha,"BETA",beta);
     }
 
-    @Scheduled(fixedDelay=50)
+    @Value("${WORKER_BATCH_SIZE:12}") private int batchSize;
+    @Scheduled(fixedDelayString="${WORKER_POLL_MS:20}")
     void sweep() {
         var claims=db.sql("""
                 update payment set lease=uuidv7(),lease_until=now()+interval '12 seconds'
-                where id=(select id from payment where due_at<=now() and (lease_until is null or lease_until<=now())
-                          order by due_at,id limit 1 for update skip locked)
+                where id in (select id from payment where due_at<=now() and (lease_until is null or lease_until<=now())
+                          order by due_at,id limit ? for update skip locked)
                 returning id,status,payer_bank,payer_account,payee_bank,payee_account,amount_minor,currency,failures,
-                          deadline<=now() as expired,lease
-                """).query(Work.class).list();
+                          deadline<=now() as expired,lease,traceparent,(extract(epoch from (now()-created_at))*1000)::bigint as age_ms
+                """).param(Math.clamp(batchSize,1,64)).query(Work.class).list();
         if(claims.isEmpty()) return;
-        var work=claims.getFirst();
-        Result result=call(work);
+        try(var tasks=java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var done=claims.stream().map(work -> tasks.submit(() -> process(work))).toList();
+            for(var job:done) {
+                try { job.get(); }
+                catch(InterruptedException e){ Thread.currentThread().interrupt(); return; }
+                catch(java.util.concurrent.ExecutionException e){ throw new IllegalStateException(e.getCause()); }
+            }
+        }
+    }
+    private void process(Work work) {
+        Result result=dev.clearline.common.TraceBridge.within("payment."+work.status(),work.traceparent(),work.id().toString(),() -> call(work));
         var decision=Saga.step(work.status(),result.status(),result.declineCode(),work.failures(),work.expired());
         boolean changed=!work.status().equals(decision.state());
         int delay=changed?0:Math.min(60,1<<Math.min(6,work.failures()));
@@ -51,6 +62,12 @@ class Worker {
                     .query(Integer.class).optional();
             if(changed && seq.isPresent()) db.sql("insert into payment_event(payment_id,seq,from_status,to_status) values (?,?,?,?)")
                     .params(work.id(),seq.get(),work.status(),decision.state()).update();
+            if(changed && seq.isPresent()) {
+                metrics.counter("clearline.payment.transitions","from",work.status(),"to",decision.state()).increment();
+                if(Saga.parked(decision.state())) io.micrometer.core.instrument.Timer.builder("clearline.payment.duration")
+                    .tag("outcome",decision.state()).publishPercentileHistogram().register(metrics)
+                    .record(work.ageMs(),java.util.concurrent.TimeUnit.MILLISECONDS);
+            }
         });
     }
 

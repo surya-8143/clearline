@@ -1,0 +1,130 @@
+{
+  "run": "98328aa21e3c4e3e8428a142367fdc5d",
+  "start": "2026-12-11T05:10:47.243213+00:00",
+  "seedCount": 20,
+  "scenarios": [
+    {
+      "scenario": "baseline",
+      "payments": 20
+    },
+    {
+      "scenario": "slow-bank",
+      "payments": 20
+    },
+    {
+      "scenario": "lost-requests",
+      "payments": 20
+    },
+    {
+      "scenario": "lost-acknowledgements",
+      "payments": 20
+    },
+    {
+      "scenario": "connection-resets",
+      "payments": 20
+    },
+    {
+      "scenario": "switch-crash",
+      "payments": 20
+    },
+    {
+      "scenario": "kafka-outage",
+      "payments": 20
+    },
+    {
+      "scenario": "database-restart",
+      "payments": 20
+    },
+    {
+      "scenario": "long-bank-outage",
+      "payments": 20,
+      "manualReviews": 20
+    },
+    {
+      "scenario": "duplicate-storm",
+      "requests": 1000,
+      "unique": 20
+    },
+    {
+      "scenario": "simultaneous-replay",
+      "released": 1000,
+      "unique": 1,
+      "payment": "01a26384-8b4f-793d-a96e-ac690b12ee11"
+    },
+    {
+      "scenario": "hot-accounts",
+      "payments": 20
+    },
+    {
+      "scenario": "combined-faults",
+      "payments": 20
+    },
+    {
+      "scenario": "randomized-end-to-end",
+      "runs": 1000
+    },
+    {
+      "scenario": "daily-settlement",
+      "positions": {
+        "ALPHA": 527263,
+        "BETA": -527263
+      },
+      "breaks": 0
+    },
+    {
+      "scenario": "operator-authorization"
+    },
+    {
+      "scenario": "dead-letter-replay",
+      "corrected": 1,
+      "repeat": 1
+    },
+    {
+      "scenario": "cross-database-invariants",
+      "evidence": "Checked 1544 payments and 6465 notifications against both bank ledgers."
+    }
+  ],
+  "benchmarks": [
+    {
+      "offered_per_s": 2,
+      "completed": 60,
+      "completed_per_s": 2.02,
+      "p95_ms": 219.0,
+      "p99_ms": 235.0,
+      "within_5s": 60
+    },
+    {
+      "offered_per_s": 5,
+      "completed": 60,
+      "completed_per_s": 5.0,
+      "p95_ms": 213.0,
+      "p99_ms": 231.0,
+      "within_5s": 60
+    },
+    {
+      "offered_per_s": 10,
+      "completed": 60,
+      "completed_per_s": 9.85,
+      "p95_ms": 247.0,
+      "p99_ms": 259.0,
+      "within_5s": 60
+    },
+    {
+      "offered_per_s": 20,
+      "completed": 60,
+      "completed_per_s": 19.3,
+      "p95_ms": 222.0,
+      "p99_ms": 259.0,
+      "within_5s": 60
+    },
+    {
+      "offered_per_s": 40,
+      "completed": 60,
+      "completed_per_s": 34.58,
+      "p95_ms": 241.0,
+      "p99_ms": 263.0,
+      "within_5s": 60
+    }
+  ],
+  "finished": "2026-12-11T05:15:38.816966+00:00"
+}

@@ -1,0 +1,119 @@
+{
+  "run": "43325598c04b46ecaa76e58c0b35a755",
+  "start": "2026-12-08T07:46:33.620639+00:00",
+  "seedCount": 20,
+  "scenarios": [
+    {
+      "scenario": "baseline",
+      "payments": 20
+    },
+    {
+      "scenario": "slow-bank",
+      "payments": 20
+    },
+    {
+      "scenario": "lost-requests",
+      "payments": 20
+    },
+    {
+      "scenario": "lost-acknowledgements",
+      "payments": 20
+    },
+    {
+      "scenario": "connection-resets",
+      "payments": 20
+    },
+    {
+      "scenario": "switch-crash",
+      "payments": 20
+    },
+    {
+      "scenario": "kafka-outage",
+      "payments": 20
+    },
+    {
+      "scenario": "database-restart",
+      "payments": 20
+    },
+    {
+      "scenario": "long-bank-outage",
+      "payments": 20,
+      "manualReviews": 20
+    },
+    {
+      "scenario": "duplicate-storm",
+      "requests": 1000,
+      "unique": 20
+    },
+    {
+      "scenario": "hot-accounts",
+      "payments": 20
+    },
+    {
+      "scenario": "combined-faults",
+      "payments": 20
+    },
+    {
+      "scenario": "randomized-end-to-end",
+      "runs": 1000
+    },
+    {
+      "scenario": "daily-settlement",
+      "positions": {
+        "ALPHA": 527226,
+        "BETA": -527226
+      },
+      "breaks": 0
+    },
+    {
+      "scenario": "operator-authorization"
+    },
+    {
+      "scenario": "cross-database-invariants",
+      "evidence": "Checked 1540 payments and 6449 notifications against both bank ledgers."
+    }
+  ],
+  "benchmarks": [
+    {
+      "offered_per_s": 2,
+      "completed": 60,
+      "completed_per_s": 2.03,
+      "p95_ms": 203.0,
+      "p99_ms": 328.0,
+      "within_5s": 60
+    },
+    {
+      "offered_per_s": 5,
+      "completed": 60,
+      "completed_per_s": 5.02,
+      "p95_ms": 204.0,
+      "p99_ms": 363.0,
+      "within_5s": 60
+    },
+    {
+      "offered_per_s": 10,
+      "completed": 60,
+      "completed_per_s": 9.87,
+      "p95_ms": 228.0,
+      "p99_ms": 262.0,
+      "within_5s": 60
+    },
+    {
+      "offered_per_s": 20,
+      "completed": 60,
+      "completed_per_s": 18.73,
+      "p95_ms": 356.0,
+      "p99_ms": 456.0,
+      "within_5s": 60
+    },
+    {
+      "offered_per_s": 40,
+      "completed": 60,
+      "completed_per_s": 13.71,
+      "p95_ms": 3125.0,
+      "p99_ms": 3294.0,
+      "within_5s": 60
+    }
+  ],
+  "finished": "2026-12-08T07:50:18.082136+00:00"
+}

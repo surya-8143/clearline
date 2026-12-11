@@ -1,0 +1,96 @@
+name: clearline
+x-app: &app
+  restart: on-failure
+  depends_on:
+    postgres: {condition: service_healthy}
+  environment: &env
+    SERVER_ADDRESS: 0.0.0.0
+    SERVICE_PORT: 8080
+    SERVICE_TOKEN: ${SERVICE_TOKEN:?populate .env}
+    KAFKA_ADDRESS: kafka:9092
+    ALPHA_URL: http://alpha:8080
+    BETA_URL: http://beta:8080
+    SWITCH_URL: http://switch:8080
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: ${PGPASSWORD:?}
+      ALPHA_PASSWORD: ${ALPHA_PASSWORD:?}
+      BETA_PASSWORD: ${BETA_PASSWORD:?}
+      SWITCH_PASSWORD: ${SWITCH_PASSWORD:?}
+      RECON_PASSWORD: ${RECON_PASSWORD:?}
+      NOTIFIER_PASSWORD: ${NOTIFIER_PASSWORD:?}
+    volumes:
+      - ../.local/compose/pg:/var/lib/postgresql
+      - ./init-databases.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U postgres"], interval: 3s, timeout: 3s, retries: 30}
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - ../.local/compose/kafka:/var/lib/kafka/data
+  alpha:
+    <<: *app
+    image: clearline/bank:1.0.0
+    build: {context: .., dockerfile: deploy/Dockerfile, args: {MODULE: bank}}
+    ports: ["127.0.0.1:18081:8080"]
+    environment:
+      <<: *env
+      DATABASE_URL: jdbc:postgresql://postgres:5432/bank_alpha
+      DATABASE_USER: bank_alpha_app
+      DATABASE_PASSWORD: ${ALPHA_PASSWORD:?}
+  beta:
+    <<: *app
+    image: clearline/bank:1.0.0
+    build: {context: .., dockerfile: deploy/Dockerfile, args: {MODULE: bank}}
+    ports: ["127.0.0.1:18082:8080"]
+    environment:
+      <<: *env
+      DATABASE_URL: jdbc:postgresql://postgres:5432/bank_beta
+      DATABASE_USER: bank_beta_app
+      DATABASE_PASSWORD: ${BETA_PASSWORD:?}
+  switch:
+    <<: *app
+    image: clearline/switch:1.0.0
+    build: {context: .., dockerfile: deploy/Dockerfile, args: {MODULE: switch}}
+    ports: ["127.0.0.1:18080:8080"]
+    environment:
+      <<: *env
+      DATABASE_URL: jdbc:postgresql://postgres:5432/switch_db
+      DATABASE_USER: switch_db_app
+      DATABASE_PASSWORD: ${SWITCH_PASSWORD:?}
+      ADMIN_JWT_KEY: ${ADMIN_JWT_KEY:?}
+      CLIENT_SECRET: ${CLIENT_SECRET:?}
+  recon:
+    <<: *app
+    image: clearline/recon:1.0.0
+    build: {context: .., dockerfile: deploy/Dockerfile, args: {MODULE: recon}}
+    ports: ["127.0.0.1:18083:8080"]
+    environment:
+      <<: *env
+      DATABASE_URL: jdbc:postgresql://postgres:5432/recon_db
+      DATABASE_USER: recon_db_app
+      DATABASE_PASSWORD: ${RECON_PASSWORD:?}
+      ADMIN_JWT_KEY: ${ADMIN_JWT_KEY:?}
+      REPORT_DIR: /tmp/reports
+  notifier:
+    <<: *app
+    image: clearline/notifier:1.0.0
+    build: {context: .., dockerfile: deploy/Dockerfile, args: {MODULE: notifier}}
+    ports: ["127.0.0.1:18084:8080"]
+    environment:
+      <<: *env
+      DATABASE_URL: jdbc:postgresql://postgres:5432/notifier_db
+      DATABASE_USER: notifier_db_app
+      DATABASE_PASSWORD: ${NOTIFIER_PASSWORD:?}
+      ADMIN_JWT_KEY: ${ADMIN_JWT_KEY:?}

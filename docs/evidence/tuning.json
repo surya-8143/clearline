@@ -1,0 +1,249 @@
+{
+  "platform": "Windows-10-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "available_cpu_count": 12,
+  "experiments": [
+    {
+      "setting": "control",
+      "overrides": {},
+      "runs": [
+        {
+          "name": "control-0",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 403.3188,
+          "p99_ms": 762.2352999999998,
+          "passed": true
+        },
+        {
+          "name": "control-1",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 120,
+          "completed_fraction": 1,
+          "p95_ms": 169.10247999999999,
+          "p99_ms": 170.788748,
+          "passed": true
+        },
+        {
+          "name": "control-2",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 120,
+          "completed_fraction": 1,
+          "p95_ms": 164.418235,
+          "p99_ms": 169.895746,
+          "passed": true
+        }
+      ],
+      "median_p99_ms": 170.788748
+    },
+    {
+      "setting": "single-worker",
+      "overrides": {
+        "WORKER_BATCH_SIZE": "1"
+      },
+      "runs": [
+        {
+          "name": "single-worker-0",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 1162.0592,
+          "p99_ms": 1175.1289199999999,
+          "passed": true
+        },
+        {
+          "name": "single-worker-1",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 113.5651,
+          "p99_ms": 115.62518,
+          "passed": true
+        },
+        {
+          "name": "single-worker-2",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 120,
+          "completed_fraction": 1,
+          "p95_ms": 165.638705,
+          "p99_ms": 167.390282,
+          "passed": true
+        }
+      ],
+      "median_p99_ms": 167.390282
+    },
+    {
+      "setting": "small-pool",
+      "overrides": {
+        "SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE": "2"
+      },
+      "runs": [
+        {
+          "name": "small-pool-0",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 374.0414,
+          "p99_ms": 636.9702999999998,
+          "passed": true
+        },
+        {
+          "name": "small-pool-1",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 167.0043,
+          "p99_ms": 170.31292,
+          "passed": true
+        },
+        {
+          "name": "small-pool-2",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 165.2883,
+          "p99_ms": 168.9103,
+          "passed": true
+        }
+      ],
+      "median_p99_ms": 170.31292
+    },
+    {
+      "setting": "platform-threads",
+      "overrides": {
+        "SPRING_THREADS_VIRTUAL_ENABLED": "false"
+      },
+      "runs": [
+        {
+          "name": "platform-threads-0",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 217.7606,
+          "p99_ms": 438.3123599999998,
+          "passed": true
+        },
+        {
+          "name": "platform-threads-1",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 120,
+          "completed_fraction": 1,
+          "p95_ms": 166.96823999999998,
+          "p99_ms": 169.576513,
+          "passed": true
+        },
+        {
+          "name": "platform-threads-2",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 112.4091,
+          "p99_ms": 151.62681999999987,
+          "passed": true
+        }
+      ],
+      "median_p99_ms": 169.576513
+    },
+    {
+      "setting": "slow-poll",
+      "overrides": {
+        "WORKER_POLL_MS": "50"
+      },
+      "runs": [
+        {
+          "name": "slow-poll-0",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 308.0557,
+          "p99_ms": 534.4233199999996,
+          "passed": true
+        },
+        {
+          "name": "slow-poll-1",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 269.8877,
+          "p99_ms": 272.2999,
+          "passed": true
+        },
+        {
+          "name": "slow-poll-2",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 219.1987,
+          "p99_ms": 268.71744,
+          "passed": true
+        }
+      ],
+      "median_p99_ms": 272.2999
+    },
+    {
+      "setting": "sharded-clearing",
+      "overrides": {
+        "CLEARING_SHARDS": "16"
+      },
+      "runs": [
+        {
+          "name": "sharded-clearing-0",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 388.3616,
+          "p99_ms": 707.74594,
+          "passed": true
+        },
+        {
+          "name": "sharded-clearing-1",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 120,
+          "completed_fraction": 1,
+          "p95_ms": 113.75288,
+          "p99_ms": 153.34169900000012,
+          "passed": true
+        },
+        {
+          "name": "sharded-clearing-2",
+          "duration": "15s",
+          "offered_per_s": 8,
+          "requests": 121,
+          "completed_fraction": 1,
+          "p95_ms": 159.9689,
+          "p99_ms": 165.39586,
+          "passed": true
+        }
+      ],
+      "median_p99_ms": 165.39586
+    }
+  ],
+  "sustained": {
+    "name": "steady-state",
+    "duration": "5m",
+    "offered_per_s": 8,
+    "requests": 2397,
+    "completed_fraction": 1,
+    "p95_ms": 480.44079999999985,
+    "p99_ms": 816.44808,
+    "passed": false
+  }
+}

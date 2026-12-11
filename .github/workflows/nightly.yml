@@ -1,0 +1,25 @@
+name: Nightly qualification
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 1 * * *'
+permissions: {contents: read}
+jobs:
+  qualification:
+    runs-on: windows-latest
+    timeout-minutes: 100
+    env: {CLEARLINE_COVERAGE: '1'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - shell: pwsh
+        run: ./Start-Clearline.ps1 -Mode qualify
+      - shell: pwsh
+        run: |
+          python scripts/local.py access
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item .local/logs/access.json .local/evidence/
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: qualification, path: '.local/evidence', retention-days: 7}

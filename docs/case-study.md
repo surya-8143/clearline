@@ -1,0 +1,51 @@
+# When a bank commits and the reply disappears
+
+A transfer of 1,250 cents makes a good demonstration because a reader can check it without software. Start a payer at 10,000 cents and a recipient at 500. After one successful transfer, the balances should be 8,750 and 1,750. A client submits that payment to Clearline, a Java 25 switch that talks to two simulated banks. The demonstration repeats the same signed request, asks the two banks what they posted, and waits for a Kafka consumer to receive each status change. The arithmetic stays simple. The interesting question is what happens when the second bank accepts a credit and the network loses its reply.
+
+## What the switch can know
+
+The switch can observe an HTTP response, a timeout, or a connection failure. The bank can observe its own database transaction and the journal entries it committed. Those observations can disagree without either system malfunctioning. A caller that times out cannot infer whether a remote transaction finished. If the switch treats a lost credit acknowledgement as proof of failure, a refund can leave the recipient credited and the payer restored to the original balance.
+
+Clearline assigns a durable payment ID and retains the original client reference, idempotency key and request-body hash. If two requests for the same key arrive together, a PostgreSQL uniqueness constraint chooses a single payment. Both callers can read the resulting ID. If a caller changes the amount and keeps the key, the switch rejects the conflicting instruction. This matters at two boundaries. The client needs one identity for the whole transfer. Each bank also needs one identity for an individual debit, credit or reversal, since the switch itself can crash after asking a bank to act.
+
+The bank combines the money movement and the record of its outcome in one transaction. A journal entry has two equal and opposite postings. At commit, a deferred constraint checks that both postings exist and sum to zero. An account update, journal header, postings and attempt outcome either commit together or roll back. The original debit remains visible even if a later operation reverses it. Looking only at the ending balance would lose the distinction between a declined payment and a debit followed by a reversal.
+
+## Resolving a lost acknowledgement
+
+When several responses are missing, the switch asks the bank to resolve a particular leg. If the bank already applied it, the bank returns the stored result. Otherwise the resolution operation can reserve the identity of that leg with a permanent void marker. A delayed copy of the original request then encounters the marker and cannot post the transfer. This gives the switch the evidence it needs to reverse a confirmed debit after an unsuccessful credit.
+
+The focused recovery test exercises both possibilities. One test allows credits to reach the bank and drops their acknowledgements. The payment ends completed, with one credit. Another drops the requests before the bank accepts them. Resolution fences the credit, the payer bank reverses its debit, and the test then delivers the late credit deliberately. The recipient stays unchanged. The distinction is visible in the journals, so a green switch response alone cannot make either test pass.
+
+A switch crash creates a related ambiguity. A worker can claim a payment, call the payer bank and disappear before saving its next state. The local campaign stops its own switch process at that boundary and starts a new instance against the same database. When the old lease expires, a worker can claim the payment again. The bank receives the same transaction reference and leg. Its recorded outcome tells the new worker how to proceed. The switch also checks the lease value before writing a result, so a delayed worker cannot overwrite a newer claimant's decision.
+
+## Why event delivery needs its own test
+
+A switch could correctly update a payment and then stop before publishing the change. Clearline commits a history row with each recorded state transition. The row doubles as an outbox entry. A relay sends it to Kafka and marks it published after the broker acknowledges it. If the relay stops between those steps, it can send the same event again. The notifier stores event identity and sequence, which lets it tolerate that delivery pattern.
+
+The reverse situation also matters. A payment can settle while its notification is still waiting in the outbox. During an instrumented run, the financial checks succeeded but a demo assertion timed out waiting for the notification history after a large burst. An inspection of the saved database found 140 unpublished events. The latest completed payment already had four status events and none had been marked published. The observed queue explained why inspecting only the bank balances could not settle the test failure.
+
+The release keeps a short notification wait for the quiet three-payment demo and allows a longer drain after the qualification burst. The eventual audit still requires every expected notification. The system also exposes the oldest unpublished event as a metric. This is an important operational distinction. An old event can tell an operator that customers have received their money while downstream notifications are delayed. Retrying the underlying transfers would address the wrong component.
+
+## What the campaign actually measured
+
+The December 11 campaign ran the applications against real local PostgreSQL and Kafka processes. It delayed a bank, dropped requests and replies, reset connections, restarted the database, stopped the broker and killed the switch after a committed debit. Twenty payments entered manual review during the long-bank-outage case. An operator resumed them at the recorded uncertain leg once the bank recovered. The operator could request a retry and give a reason, while the bank's recorded outcome determined the eventual state.
+
+The tests distinguish a repeated submission from new money movement. A mixed-key storm sent 1,000 requests. A separate test created 1,000 virtual threads and released them against the same signed payload and key. Those callers received one payment ID. The randomized workload then generated 1,000 distinct payment inputs, choosing between funded transfers and deliberately missing recipients, and replayed some submissions. The twenty payments in each fault batch shared the same disruption. That is relevant when interpreting the evidence because a shared broker restart and twenty independent broker restarts exercise different failure schedules.
+
+An independent checker read the bank journals, payment history and notification database. For a completed payment it expected the exact payer debit and payee credit, including the accounts and amount. For a reversal it expected a debit and its opposite on the payer bank. It checked event sequences, final states, missing notifications and orphaned legs. The release run matched 1,541 payments and 6,453 notifications. Daily reconciliation produced no breaks and reported opposite bank positions of 527,263 cents. The positions describe settlement between the two banks; the customer balances remain independently auditable.
+
+## A target that a fast response can still miss
+
+A client can receive HTTP acceptance before the banks have finished. The performance workload therefore requests a bounded synchronous wait and checks for a completed payment. It measures the response carrying that terminal outcome. The test schedules arrivals independently of the time spent completing earlier requests. The healthy-bank objective is 99 percent of payments terminal within five seconds. The baseline also has a separate zero-dropped-arrivals gate, so the generator must actually submit the workload it claims to measure.
+
+The first five-minute run illustrates the value of that gate. All 2,397 submitted payments completed, and their p99 was 816 milliseconds. The generator nevertheless missed four scheduled starts. Publishing only the percentile would conceal the failed threshold. Preallocating more virtual users allowed the release baseline to absorb startup variation. It completed all 2,400 scheduled payments at eight per second. Its p95 was 198 milliseconds and its p99 was 250 milliseconds. Including the one-minute warm-up, the independent audit checked 2,881 payments after the test.
+
+The tuning experiment changed one setting at a time and repeated each short measurement three times. At eight payments per second, moving the worker polling interval to 50 milliseconds raised the median p99 from 171 to 272 milliseconds. Sixteen clearing shards gave a median p99 of 165 milliseconds. The small change at that load does not justify recommending sharding as a general throughput improvement. The test specifies its offered rate, host, duration and sample sizes so another engineer can choose a different operating point and repeat the comparison.
+
+## Reading the result
+
+The local release packages the Java runtime, both infrastructure dependencies and the application JARs with an offline Windows launcher. The source also contains the migrations, dashboard definitions, API contracts and test programs. This makes it possible to reproduce a payment and inspect its records without trusting a screenshot or starting a cloud subscription. The walkthrough shows three observed payment histories and links them to the same independent checks used by the release.
+
+The design intentionally gives the reader several ways to challenge a result. A fast response can coexist with a growing outbox. Conservation of money can coexist with a posting to the wrong customer. A repeatable model test can miss a timing failure between a process and its database. Looking at the request identity, exact bank legs, transition sequence, event delivery and settlement positions together makes those differences visible. The evidence supports a local simulator with tested recovery paths and a measured operating point. Running a real payment rail would require independent participants, operational ownership, key custody, multi-host recovery and external certification.
+
+[Campaign results](evidence/qualification.json) · [Measured performance](benchmarks/summary.md) · [Design decisions](architecture.md)
