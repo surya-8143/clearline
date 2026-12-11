@@ -118,6 +118,41 @@ def java_tool(main, *args):
     return JVM + ["-cp", str(LIB / "*"), main, *map(str,args)]
 
 
+class PostgresServer:
+    """Track the Windows server process started under pg_ctl's restricted token."""
+
+    def __init__(self, bin_dir, cluster):
+        import _winapi
+        self.ctl = bin_dir / "pg_ctl.exe"
+        self.cluster = cluster
+        self.returncode = None
+        run([self.ctl, "-D", cluster, "-l", LOG / "postgres.log", "-w", "-t", "60",
+             "-o", f"-h 127.0.0.1 -p {PORT['pg']}", "start"])
+        try:
+            pid = int((cluster / "postmaster.pid").read_text().splitlines()[0])
+            self.handle = _winapi.OpenProcess(0x00100000 | 0x1000, False, pid)
+        except BaseException:
+            self.terminate()
+            raise
+
+    def poll(self):
+        import _winapi
+        if self.returncode is None and _winapi.WaitForSingleObject(self.handle, 0) == _winapi.WAIT_OBJECT_0:
+            self.returncode = _winapi.GetExitCodeProcess(self.handle)
+            _winapi.CloseHandle(self.handle)
+        return self.returncode
+
+    def wait(self, timeout):
+        import _winapi
+        if self.poll() is None:
+            if _winapi.WaitForSingleObject(self.handle, int(timeout*1000)) == _winapi.WAIT_TIMEOUT:
+                raise subprocess.TimeoutExpired("postgres", timeout)
+        return self.poll()
+
+    def terminate(self):
+        run([self.ctl, "-D", self.cluster, "stop", "-m", "fast", "-t", "30"], timeout=35)
+
+
 def postgres():
     pack = next(LIB.glob("embedded-postgres-binaries-windows-amd64-*.jar"))
     folder = LOCAL / "tools" / pack.stem
@@ -138,7 +173,7 @@ def postgres():
                  "--auth=scram-sha-256", "--encoding=UTF8", "--locale=C"])
         finally:
             pwfile.unlink(missing_ok=True)
-    start("postgres", [bin_dir/"postgres.exe","-D",cluster,"-h","127.0.0.1","-p",str(PORT["pg"])])
+    PROCESSES.append(("postgres", PostgresServer(bin_dir,cluster)))
     wait(lambda: tcp(PORT["pg"]), 45, "PostgreSQL")
     run(java_tool(str(ROOT/"scripts/DatabaseSetup.java")))
     return bin_dir, cluster

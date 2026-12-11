@@ -25,8 +25,17 @@ services:
       - ../.local/compose/pg:/var/lib/postgresql
       - ./init-databases.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
     healthcheck: {test: ["CMD-SHELL","pg_isready -U postgres"], interval: 3s, timeout: 3s, retries: 30}
+  kafka-storage:
+    image: apache/kafka:4.4.0
+    user: "0:0"
+    entrypoint: ["/bin/sh","-ec"]
+    command: ["chown 1000:1000 /state"]
+    volumes:
+      - ../.local/compose/kafka:/state
   kafka:
     image: apache/kafka:4.4.0
+    depends_on:
+      kafka-storage: {condition: service_completed_successfully}
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller

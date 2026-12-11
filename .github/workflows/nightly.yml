@@ -21,5 +21,12 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item .local/logs/access.json .local/evidence/
       - if: always()
+        name: PostgreSQL startup errors
+        shell: pwsh
+        run: |
+          if (Test-Path .local/logs/postgres.log) {
+            Select-String -Path .local/logs/postgres.log -Pattern 'FATAL|PANIC|ERROR|privileges|denied'
+          }
+      - if: always()
         uses: actions/upload-artifact@v4
-        with: {name: qualification, path: '.local/evidence', retention-days: 7}
+        with: {name: qualification, path: '.local/evidence', include-hidden-files: true, retention-days: 1}

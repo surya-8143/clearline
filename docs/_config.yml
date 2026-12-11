@@ -1,0 +1,5 @@
+title: Clearline
+description: Java 25 real-time payments switch simulator
+theme: jekyll-theme-primer
+plugins:
+  - jekyll-relative-links

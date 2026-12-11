@@ -25,6 +25,10 @@ jobs:
         env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
       - uses: aquasecurity/trivy-action@master
         with: {scan-type: 'fs', scan-ref: '.', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1', skip-dirs: '.local'}
+      - if: failure() && hashFiles('.local/compose/.env') != ''
+        run: |
+          docker compose --env-file .local/compose/.env -f deploy/compose.yml ps -a
+          docker compose --env-file .local/compose/.env -f deploy/compose.yml logs --tail=100 kafka notifier
       - if: always()
         run: docker compose --env-file .local/compose/.env -f deploy/compose.yml down
   codeql:
