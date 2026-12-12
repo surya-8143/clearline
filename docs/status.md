@@ -31,3 +31,9 @@ The Linux runner passed the real PostgreSQL Testcontainers test, built and start
 The local Docker fault test submitted 120 transfers across a broker outage and a forced switch restart. Each transfer reached completion with a distinct ID, and both final account balances matched. The independent audit of the retained Docker databases covered 241 payments and 964 notifications.
 
 The v1.0.0 release scan stopped on four high-severity findings in the Linux runtime. Version 1.0.1 switches the images to an Ubuntu Noble Java 25 runtime and installs current distribution patches during the build. The release workflow scans the service images and the bundled Java dependency inventory before publishing checksummed downloads. [Original scan](https://github.com/surya-8143/clearline/actions/runs/48789090756) · [Tagged release runs](https://github.com/surya-8143/clearline/actions/workflows/release.yml) · [Downloads](https://github.com/surya-8143/clearline/releases)
+
+## Published v1.0.1
+
+The tagged commit passed the Linux Testcontainers, Docker recovery, mutation, secret-scanning and CodeQL checks. Trivy reported zero high or critical findings in the four service images. The Windows qualification independently audited 1,544 payments and 6,465 notifications, passed 90 authorization checks, and covered 480 of 519 application lines. [Linux verification and CodeQL](https://github.com/surya-8143/clearline/actions/runs/48948166755) · [Windows qualification](https://github.com/surya-8143/clearline/actions/runs/48948198860)
+
+The release job exercised the offline ZIP from a clean Windows directory, checked all six payloads, scanned the Java SBOM and pushed the four images. The public release contains the Windows ZIP, four Linux image archives, the SBOM and a SHA-256 manifest. [Tagged workflow](https://github.com/surya-8143/clearline/actions/runs/48948710958) · [v1.0.1 downloads and notes](https://github.com/surya-8143/clearline/releases/tag/v1.0.1)

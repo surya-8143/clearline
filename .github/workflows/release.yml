@@ -90,7 +90,11 @@ jobs:
             docker load -i "assets/$module-linux-amd64.tar.gz"
             remote="ghcr.io/${GITHUB_REPOSITORY,,}/$module:$TAG"
             docker tag "clearline/$module:${TAG#v}" "$remote"
-            docker push "$remote"
+            for attempt in 1 2 3 4; do
+              if docker push "$remote"; then break; fi
+              if [[ "$attempt" == 4 ]]; then exit 1; fi
+              sleep "$((30 * attempt))"
+            done
           done
           gh release upload "$TAG" assets/SHA256SUMS.txt --clobber
           gh release edit "$TAG" --draft=false --latest
