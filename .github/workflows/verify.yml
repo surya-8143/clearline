@@ -8,6 +8,7 @@ permissions:
   contents: read
 jobs:
   build:
+    name: Linux tests and image scans
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
