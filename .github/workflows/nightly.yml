@@ -28,5 +28,5 @@ jobs:
             Select-String -Path .local/logs/postgres.log -Pattern 'FATAL|PANIC|ERROR|privileges|denied'
           }
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: {name: qualification, path: '.local/evidence', include-hidden-files: true, retention-days: 1}
