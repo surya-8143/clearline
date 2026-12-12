@@ -31,7 +31,7 @@ jobs:
     permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: {distribution: temurin, java-version: '25', cache: maven}
       - run: mvn -B -ntp -Pcontainer-it install
       - name: Build and scan each Linux image
