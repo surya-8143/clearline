@@ -50,7 +50,7 @@ services:
       - ../.local/compose/kafka:/var/lib/kafka/data
   alpha:
     <<: *app
-    image: clearline/bank:1.0.0
+    image: clearline/bank:1.0.1
     build: {context: .., dockerfile: deploy/Dockerfile, args: {MODULE: bank}}
     ports: ["127.0.0.1:18081:8080"]
     environment:
@@ -60,7 +60,7 @@ services:
       DATABASE_PASSWORD: ${ALPHA_PASSWORD:?}
   beta:
     <<: *app
-    image: clearline/bank:1.0.0
+    image: clearline/bank:1.0.1
     build: {context: .., dockerfile: deploy/Dockerfile, args: {MODULE: bank}}
     ports: ["127.0.0.1:18082:8080"]
     environment:
@@ -70,7 +70,7 @@ services:
       DATABASE_PASSWORD: ${BETA_PASSWORD:?}
   switch:
     <<: *app
-    image: clearline/switch:1.0.0
+    image: clearline/switch:1.0.1
     build: {context: .., dockerfile: deploy/Dockerfile, args: {MODULE: switch}}
     ports: ["127.0.0.1:18080:8080"]
     environment:
@@ -82,7 +82,7 @@ services:
       CLIENT_SECRET: ${CLIENT_SECRET:?}
   recon:
     <<: *app
-    image: clearline/recon:1.0.0
+    image: clearline/recon:1.0.1
     build: {context: .., dockerfile: deploy/Dockerfile, args: {MODULE: recon}}
     ports: ["127.0.0.1:18083:8080"]
     environment:
@@ -94,7 +94,7 @@ services:
       REPORT_DIR: /tmp/reports
   notifier:
     <<: *app
-    image: clearline/notifier:1.0.0
+    image: clearline/notifier:1.0.1
     build: {context: .., dockerfile: deploy/Dockerfile, args: {MODULE: notifier}}
     ports: ["127.0.0.1:18084:8080"]
     environment:

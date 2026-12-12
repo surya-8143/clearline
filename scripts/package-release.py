@@ -9,7 +9,7 @@ from zipfile import ZIP_STORED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 VERSION = ET.parse(ROOT / "pom.xml").findtext("m:version", namespaces=NS)
-DEST = ROOT / "release"
+DEST = ROOT / "release" / f"v{VERSION}"
 MODULES = ("bank", "switch", "notifier", "recon")
 
 
@@ -57,7 +57,7 @@ def write_release_sbom(infra):
 
 
 def main():
-    DEST.mkdir(exist_ok=True)
+    DEST.mkdir(parents=True, exist_ok=True)
     name = f"Clearline-{VERSION}-windows-x64.zip"
     path = DEST / name
     pending = path.with_suffix(".partial")
@@ -65,11 +65,12 @@ def main():
     files = [(ROOT / p, p) for p in source if p and (ROOT / p).is_file()]
     jdk = ROOT / ".local/tools/jdk.zip"
     files.append((jdk, ".local/tools/jdk.zip"))
-    infra = sorted((ROOT / ".local/infra-1.0.0").glob("*.jar"))
+    infra_dir = f".local/infra-{VERSION}"
+    infra = sorted((ROOT / infra_dir).glob("*.jar"))
     for pattern in ("embedded-postgres-binaries-windows-amd64-", "kafka_2.13-", "postgresql-"):
         if not any(p.name.startswith(pattern) for p in infra):
             raise FileNotFoundError(pattern)
-    files.extend((p, ".local/infra-1.0.0/" + p.name) for p in infra)
+    files.extend((p, f"{infra_dir}/{p.name}") for p in infra)
     for module in MODULES:
         jar = f"{module}/target/{module}-{VERSION}.jar"
         files.append((ROOT / jar, jar))

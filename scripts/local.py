@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / ".local"
-LIB = LOCAL / "infra-1.0.0"
+LIB = LOCAL / "infra-1.0.1"
 DATA = LOCAL / os.environ.get("CLEARLINE_DATA_FOLDER","data")
 if not DATA.resolve().is_relative_to(LOCAL.resolve()):
     raise ValueError("State must reside inside the project cache")
@@ -206,8 +206,8 @@ SERVICE_MODULES = {
 
 def start_service(name, overrides=None):
     module, db = SERVICE_MODULES[name]
-    jar = ROOT / module / "target" / (module+"-1.0.0.jar")
-    if not jar.is_file(): raise FileNotFoundError("Build or extract the 1.0.0 service: "+str(jar))
+    jar = ROOT / module / "target" / (module+"-1.0.1.jar")
+    if not jar.is_file(): raise FileNotFoundError("Build or extract the 1.0.1 service: "+str(jar))
     settings = {"SERVICE_PORT":str(PORT[name]), "DATABASE_URL":f"jdbc:postgresql://127.0.0.1:{PORT['pg']}/{db}",
                 "DATABASE_USER":db+"_app", "DATABASE_PASSWORD":ENV["PASSWORD_"+db]}
     if name=="recon" and DATA!=LOCAL/"data":

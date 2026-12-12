@@ -2,25 +2,93 @@ name: Tagged release
 on:
   push:
     tags: ['v*']
-permissions: {contents: write, packages: write}
+permissions: {contents: read}
+concurrency: release-${{ github.ref }}
+env:
+  TAG: ${{ github.ref_name }}
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 jobs:
-  images:
+  draft:
     runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare a draft for the tagged version
+        run: |
+          set -euo pipefail
+          version=$(python -c "import xml.etree.ElementTree as E; print(E.parse('pom.xml').findtext('{*}version'))")
+          test "$TAG" = "v$version"
+          if gh release view "$TAG" --json isDraft > "$RUNNER_TEMP/release.json"; then
+            jq -e '.isDraft == true' "$RUNNER_TEMP/release.json"
+          else
+            gh release create "$TAG" --verify-tag --draft --generate-notes --title "Clearline $version"
+          fi
+  linux:
+    needs: draft
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '25', cache: maven}
-      - run: mvn -B -ntp install
-      - run: mvn -B -ntp -pl switch org.pitest:pitest-maven:mutationCoverage
+      - run: mvn -B -ntp -Pcontainer-it install
+      - name: Build and scan each Linux image
+        run: |
+          set -euo pipefail
+          for module in bank switch notifier recon; do
+            image="clearline/$module:${TAG#v}"
+            docker build -f deploy/Dockerfile --build-arg MODULE="$module" -t "$image" .
+            bash scripts/scan-image.sh "$image"
+            docker save "$image" | gzip -1 > "$module-linux-amd64.tar.gz"
+          done
+          gh release upload "$TAG" *-linux-amd64.tar.gz --clobber
+  windows:
+    needs: draft
+    runs-on: windows-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: ./Start-Clearline.ps1 -Mode demo
+      - run: python scripts/package-release.py
+      - name: Run the offline ZIP from a clean directory
+        shell: pwsh
+        run: |
+          $archive = Get-Item "release/$env:TAG/Clearline-*-windows-x64.zip"
+          $unpacked = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/clearline-offline"
+          tar -xf $archive.FullName -C $unpacked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Push-Location $unpacked
+          try { ./Run-Clearline.ps1 } finally { Pop-Location }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release upload $env:TAG $archive.FullName "$($archive.DirectoryName)/sbom.cdx.json" --clobber
+  publish:
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions: {contents: write, packages: write}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the asset set and scan the Java SBOM
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --dir assets
+          cd assets
+          test -s "Clearline-${TAG#v}-windows-x64.zip"
+          for module in bank switch recon notifier; do test -s "$module-linux-amd64.tar.gz"; done
+          docker run --rm -v "$PWD:/reports:ro" aquasec/trivy:0.77.0 sbom --severity HIGH,CRITICAL --exit-code 1 /reports/sbom.cdx.json
+          sha256sum "Clearline-${TAG#v}-windows-x64.zip" *-linux-amd64.tar.gz sbom.cdx.json > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
       - uses: docker/login-action@v3
         with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
-      - run: |
+      - name: Publish the scanned images and downloads
+        run: |
           set -euo pipefail
           for module in bank switch recon notifier; do
-            image="ghcr.io/${GITHUB_REPOSITORY,,}/$module:$GITHUB_REF_NAME"
-            docker build -f deploy/Dockerfile --build-arg MODULE="$module" -t "$image" .
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL "$image"
-            docker push "$image"
+            docker load -i "assets/$module-linux-amd64.tar.gz"
+            remote="ghcr.io/${GITHUB_REPOSITORY,,}/$module:$TAG"
+            docker tag "clearline/$module:${TAG#v}" "$remote"
+            docker push "$remote"
           done
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes target/classes/META-INF/sbom/application.cdx.json
-        env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+          gh release upload "$TAG" assets/SHA256SUMS.txt --clobber
+          gh release edit "$TAG" --draft=false --latest

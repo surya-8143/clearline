@@ -1,8 +1,12 @@
 # Clearline
 
+[![Build and CodeQL](https://github.com/surya-8143/clearline/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/surya-8143/clearline/actions/workflows/verify.yml) [![Windows qualification](https://github.com/surya-8143/clearline/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/surya-8143/clearline/actions/workflows/nightly.yml) [![Tagged release](https://github.com/surya-8143/clearline/actions/workflows/release.yml/badge.svg)](https://github.com/surya-8143/clearline/actions/workflows/release.yml)
+
 Clearline is a Java 25 simulator for payments between two banks. Send a signed payment request and follow the debit, credit, notification and settlement across five services. A missing recipient causes a compensating journal entry. A lost bank reply exercises recovery without moving the same money twice.
 
 [Watch the 65-second walkthrough](docs/demo.mp4) to follow three observed payment histories and the final ledger check.
+
+[Release downloads](https://github.com/surya-8143/clearline/releases) · [Hosted build and CodeQL](https://github.com/surya-8143/clearline/actions/workflows/verify.yml) · [Windows qualification](https://github.com/surya-8143/clearline/actions/workflows/nightly.yml) · [Project site](https://surya-8143.github.io/clearline/)
 
 ## Run the Windows release
 
@@ -48,4 +52,6 @@ The release campaign independently checked 1,541 payments and 6,453 Kafka notifi
 - [Costs and free local options](docs/costs.md), [FAQ](docs/FAQ.md)
 - [Case study on lost bank replies](docs/case-study.md), [interview notes and measured results](docs/interview.md)
 
-The release uses fictional USD balances, one demo payment client, two banks and a single broker. Each service owns its database on the same local PostgreSQL instance. Linux users with Java 25, Maven, Python 3 and a working Docker engine can use `bash demo.sh` for the Compose smoke test.
+The release uses fictional USD balances, one demo payment client, two banks and a single broker. Each service owns its database on the same local PostgreSQL instance. Linux users with Java 25, Maven, Python 3 and Docker Compose can run `bash demo.sh` to exercise the stack through a switch crash and broker outage and audit its ledgers.
+
+For a tagged Linux release, download the four image archives and the checksum manifest. Verify each archive against its entry in `SHA256SUMS.txt`, then run `docker load -i <archive>` for each one. From a checkout of the same tag, run `python scripts/compose-env.py`, then `docker compose --env-file .local/compose/.env -f deploy/compose.yml up -d --no-build`. PostgreSQL and Kafka images are pulled on first use. Run `python scripts/compose-smoke.py` to exercise a transfer and confirm its notification.

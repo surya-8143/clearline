@@ -24,4 +24,10 @@ This release runs two simulated banks, a payment switch, a Kafka notifier and re
 
 The recovery tests accelerate the default fifteen-minute review deadline to six seconds. The workload uses a shared Windows host and a single broker. Tests against this topology do not establish a multi-node availability or real-money security guarantee. The nightly workflow reruns the campaign when installed in a GitHub repository.
 
-The delivery is local to D:. Docker Compose configuration and image assembly are separate from a running Compose deployment. Hosted Actions, CodeQL, registry publication, historical phase releases, external README reviews and the personal interview exercises belong to the publication and career part of the original plan. Local release results do not attest those external checks.
+## Docker and hosted verification after 1.0.0
+
+The Linux runner passed the real PostgreSQL Testcontainers test, built and started the five Compose services, and ran the payment smoke test. CodeQL completed on the same commit. The Windows runner passed the qualification and authorization campaigns. [Linux and CodeQL run](https://github.com/surya-8143/clearline/actions/runs/48788794436) · [Windows qualification run](https://github.com/surya-8143/clearline/actions/runs/48788796854)
+
+The local Docker fault test submitted 120 transfers across a broker outage and a forced switch restart. Each transfer reached completion with a distinct ID, and both final account balances matched. The independent audit of the retained Docker databases covered 241 payments and 964 notifications.
+
+The v1.0.0 release scan stopped on four high-severity findings in the Linux runtime. Version 1.0.1 switches the images to an Ubuntu Noble Java 25 runtime and installs current distribution patches during the build. The release workflow scans the service images and the bundled Java dependency inventory before publishing checksummed downloads. [Original scan](https://github.com/surya-8143/clearline/actions/runs/48789090756) · [Tagged release runs](https://github.com/surya-8143/clearline/actions/workflows/release.yml) · [Downloads](https://github.com/surya-8143/clearline/releases)

@@ -12,4 +12,6 @@ for port in 18080 18081 18082 18083 18084; do
   curl --silent --show-error --fail --retry 60 --retry-all-errors --retry-delay 2 "http://127.0.0.1:$port/actuator/health"
 done
 python3 scripts/compose-smoke.py
-echo 'PASS: completed payment, matched journals and four Kafka notifications.'
+python3 scripts/compose-chaos.py
+python3 scripts/compose-audit.py
+echo 'PASS: payment recovery, bank journals and Kafka event invariants.'

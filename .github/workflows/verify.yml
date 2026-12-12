@@ -1,5 +1,9 @@
 name: Verify Clearline
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -21,6 +25,14 @@ jobs:
             curl --fail --retry 60 --retry-all-errors --retry-delay 2 "http://127.0.0.1:$port/actuator/health"
           done
           python scripts/compose-smoke.py
+          python scripts/compose-chaos.py
+          python scripts/compose-audit.py
+      - name: Scan the four runtime images
+        run: |
+          version=$(python -c "import xml.etree.ElementTree as E; print(E.parse('pom.xml').findtext('{*}version'))")
+          for module in bank switch recon notifier; do
+            bash scripts/scan-image.sh "clearline/$module:$version"
+          done
       - uses: gitleaks/gitleaks-action@v2
         env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
       - uses: aquasecurity/trivy-action@master
